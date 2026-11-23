@@ -1,0 +1,93 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "ce9e65a454c3f41c1cd5",
+  "position": {
+    "x": 1283,
+    "y": 432,
+    "z": 22000,
+    "height": 300,
+    "width": 613,
+    "tabOrder": 22000
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Program Week"
+                    }
+                  },
+                  "Property": "Week Label"
+                }
+              },
+              "queryRef": "Program Week.Week Label",
+              "nativeQueryRef": "Week Label",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Avg Lab Score"
+                }
+              },
+              "queryRef": "Key Measures.Avg Lab Score",
+              "nativeQueryRef": "Avg Lab Score"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Avg Quiz Score"
+                }
+              },
+              "queryRef": "Key Measures.Avg Quiz Score",
+              "nativeQueryRef": "Avg Quiz Score"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Average lab and quiz score by week'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

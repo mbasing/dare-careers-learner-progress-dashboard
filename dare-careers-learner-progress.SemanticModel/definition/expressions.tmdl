@@ -1,0 +1,232 @@
+/// Folder that CONTAINS the intake folders (e.g. the folder holding 'Data' or 'Module 7 Data'). The only thing to change when the files move: Transform data > Edit parameters.
+expression RootFolder = "C:\Users\MosesBasing\Desktop\projects\dare-careers-learner-progress-dashboard" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 2a5468fe-abf8-47af-8bbb-cbe2953e1dc5
+
+	annotation PBI_ResultType = Text
+
+/// Every .csv/.xlsx under RootFolder\<Intake>\<Track> Training\<Feed folder>\. Intake, Track and Feed are derived from the folder path, never typed in. Feed is recognised by keyword so differently named exports still land.
+expression SourceFiles =
+		let
+		    Root = if Text.EndsWith(RootFolder, "\") then RootFolder else RootFolder & "\",
+		    Files = Folder.Files(Root),
+		    DataFiles = Table.SelectRows(Files, each List.Contains({".csv", ".xlsx"}, Text.Lower([Extension])) and not Text.StartsWith([Name], "~$")),
+		    WithParts = Table.AddColumn(DataFiles, "PathParts", each List.Select(Text.Split(Text.Middle([Folder Path], Text.Length(Root)), "\"), each _ <> "")),
+		    InTree = Table.SelectRows(WithParts, each List.Count([PathParts]) >= 3),
+		    WithIntake = Table.AddColumn(InTree, "Intake", each [PathParts]{0}, type text),
+		    WithTrackFolder = Table.AddColumn(WithIntake, "TrackFolder", each [PathParts]{1}, type text),
+		    WithTrack = Table.AddColumn(WithTrackFolder, "Track", each
+		        let
+		            Words = List.Select(Text.Split([TrackFolder], " "), each _ <> "" and Text.Lower(_) <> "training"),
+		            Spaced = List.Transform(Words, each Text.Combine(Splitter.SplitTextByCharacterTransition({"a".."z"}, {"A".."Z"})(_), " "))
+		        in
+		            Text.Combine(Spaced, " "), type text),
+		    WithFeedFolder = Table.AddColumn(WithTrack, "FeedFolder", each [PathParts]{2}, type text),
+		    WithSubFolder = Table.AddColumn(WithFeedFolder, "SubFolder", each if List.Count([PathParts]) >= 4 then [PathParts]{3} else null, type nullable text),
+		    WithFeed = Table.AddColumn(WithSubFolder, "Feed", each
+		        let f = Text.Lower([FeedFolder]) in
+		            if Text.Contains(f, "zoom") or Text.Contains(f, "attendance") then "Zoom"
+		            else if Text.Contains(f, "particip") then "Participation"
+		            else if Text.Contains(f, "lab") or Text.Contains(f, "quiz") or Text.Contains(f, "assess") then "Assessment"
+		            else if Text.Contains(f, "status") then "Status"
+		            else "Unrecognised", type text),
+		    Result = Table.SelectColumns(WithFeed, {"Content", "Name", "Extension", "Intake", "Track", "FeedFolder", "SubFolder", "Feed"})
+		in
+		    Result
+	lineageTag: 86b05f7d-6117-4689-ad60-a7be2efb8129
+
+/// One row per Zoom CSV row. Class date comes from the file name (DD-Mon-YYYY). Minutes parsed from either export style: integer minutes (Cloud) or h:mm:ss (Power BI); falls back to leave minus join. Host rows excluded. Exact duplicate rows (e.g. a day exported twice) removed.
+expression ZoomRaw =
+		let
+		    ZoomFiles = Table.SelectRows(SourceFiles, each [Feed] = "Zoom" and Text.Lower([Extension]) = ".csv"),
+		    WithDate = Table.AddColumn(ZoomFiles, "ClassDate", each try Date.FromText(Text.Trim(Text.BeforeDelimiter([Name], ".", {0, RelativePosition.FromEnd})), [Format = "dd-MMM-yyyy", Culture = "en-US"]) otherwise null, type nullable date),
+		    WithData = Table.AddColumn(WithDate, "Data", each
+		        let
+		            Raw = Csv.Document([Content], [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+		            Promoted = Table.PromoteHeaders(Raw, [PromoteAllScalars = true])
+		        in
+		            Table.TransformColumnNames(Promoted, each Text.Lower(Text.Trim(_)))),
+		    Slim = Table.SelectColumns(WithData, {"Intake", "Track", "Name", "ClassDate", "Data"}),
+		    Renamed = Table.RenameColumns(Slim, {{"Name", "FileName"}}),
+		    Expanded = Table.ExpandTableColumn(Renamed, "Data", {"name", "email", "join time", "leave time", "duration", "role"}, {"ParticipantName", "EmailRaw", "JoinTime", "LeaveTime", "DurationRaw", "Role"}),
+		    WithEmail = Table.AddColumn(Expanded, "Email", each if [EmailRaw] = null then null else Text.Lower(Text.Trim(Text.From([EmailRaw]))), type nullable text),
+		    WithMinutes = Table.AddColumn(WithEmail, "Minutes", each
+		        let
+		            D = if [DurationRaw] = null then "" else Text.Trim(Text.From([DurationRaw])),
+		            Parts = Text.Split(D, ":"),
+		            FromDuration =
+		                if D = "" then null
+		                else if List.Count(Parts) = 3 then Number.From(Parts{0}) * 60 + Number.From(Parts{1}) + Number.From(Parts{2}) / 60
+		                else if List.Count(Parts) = 2 then Number.From(Parts{0}) * 60 + Number.From(Parts{1})
+		                else Number.FromText(D, "en-US"),
+		            J = try Time.FromText(Text.Trim(Text.From([JoinTime])), "en-US") otherwise null,
+		            L = try Time.FromText(Text.Trim(Text.From([LeaveTime])), "en-US") otherwise null,
+		            FromTimes = if J <> null and L <> null and L >= J then Duration.TotalMinutes(L - J) else null
+		        in
+		            try (if FromDuration <> null then FromDuration else FromTimes) otherwise FromTimes, type nullable number),
+		    Learners = Table.SelectRows(WithMinutes, each [Email] <> null and [Email] <> "" and not Text.Contains(Text.Lower(if [Role] = null then "" else Text.From([Role])), "host")),
+		    Deduped = Table.Distinct(Learners, {"Intake", "Track", "ClassDate", "Email", "JoinTime", "LeaveTime", "DurationRaw"})
+		in
+		    Deduped
+	lineageTag: 1a59d67c-d0f3-4dd9-a398-d05f6eea0976
+
+/// Learner x class day: total minutes (reconnects summed before the 30-minute rule is applied).
+expression ZoomDaily =
+		let
+		    Valid = Table.SelectRows(ZoomRaw, each [ClassDate] <> null),
+		    Grouped = Table.Group(Valid, {"Intake", "Track", "ClassDate", "Email"}, {
+		        {"Minutes", each List.Sum(List.RemoveNulls([Minutes])), type nullable number},
+		        {"ZoomName", each List.First(List.Select(List.Transform([ParticipantName], each if _ = null then null else Text.Trim(Text.From(_))), each _ <> null and _ <> "")), type nullable text},
+		        {"ZoomRows", each Table.RowCount(_), Int64.Type}})
+		in
+		    Grouped
+	lineageTag: 955435bf-f2f2-4544-b590-8582c67f678e
+
+/// One row per (class day, participant name). First sheet, first column = date, second = comma-separated names; date accepted as text or Excel date.
+expression ParticipationRaw =
+		let
+		    Files = Table.SelectRows(SourceFiles, each [Feed] = "Participation" and Text.Lower([Extension]) = ".xlsx"),
+		    WithRows = Table.AddColumn(Files, "Rows", each
+		        let
+		            Sheets = Table.SelectRows(Excel.Workbook([Content], true), each [Kind] = "Sheet"),
+		            T = Sheets{0}[Data],
+		            Cols = Table.ColumnNames(T)
+		        in
+		            Table.FromColumns({Table.Column(T, Cols{0}), Table.Column(T, Cols{1})}, {"RawDate", "Participants"})),
+		    Slim = Table.SelectColumns(WithRows, {"Intake", "Track", "Rows"}),
+		    Expanded = Table.ExpandTableColumn(Slim, "Rows", {"RawDate", "Participants"}),
+		    WithDate = Table.AddColumn(Expanded, "ClassDate", each
+		        let v = [RawDate] in
+		            if v = null then null
+		            else if v is date then v
+		            else if v is datetime then Date.From(v)
+		            else if v is number then Date.From(v)
+		            else try Date.FromText(Text.Trim(Text.From(v)), [Format = "dd-MMM-yyyy", Culture = "en-US"]) otherwise try Date.FromText(Text.Trim(Text.From(v)), [Culture = "en-GB"]) otherwise null, type nullable date),
+		    Dated = Table.SelectRows(WithDate, each [ClassDate] <> null),
+		    WithNames = Table.AddColumn(Dated, "ParticipantName", each List.Distinct(List.Select(List.Transform(Text.SplitAny(if [Participants] = null then "" else Text.From([Participants]), ",;#(lf)"), Text.Trim), each _ <> ""))),
+		    OneRowPerName = Table.ExpandListColumn(WithNames, "ParticipantName"),
+		    NonBlank = Table.SelectRows(OneRowPerName, each [ParticipantName] <> null),
+		    WithKey = Table.AddColumn(NonBlank, "NameKey", each Text.Lower(Text.Combine(List.Select(Text.Split([ParticipantName], " "), each _ <> ""), " ")), type text)
+		in
+		    Table.SelectColumns(WithKey, {"Intake", "Track", "ClassDate", "ParticipantName", "NameKey"})
+	lineageTag: 09bef54e-01dd-42cf-b263-f30d59c2b8dc
+
+/// Participant name -> email, built from Zoom within the same intake and track. Names shared by two emails are dropped (ambiguous) and surface as unmatched in Data Health.
+expression NameMap =
+		let
+		    Names = Table.SelectRows(Table.SelectColumns(ZoomDaily, {"Intake", "Track", "Email", "ZoomName"}), each [ZoomName] <> null),
+		    WithKey = Table.AddColumn(Names, "NameKey", each Text.Lower(Text.Combine(List.Select(Text.Split([ZoomName], " "), each _ <> ""), " ")), type text),
+		    Distinct = Table.Distinct(Table.SelectColumns(WithKey, {"Intake", "Track", "NameKey", "Email"})),
+		    Grouped = Table.Group(Distinct, {"Intake", "Track", "NameKey"}, {{"Emails", each List.Distinct([Email]), type list}}),
+		    Unique = Table.SelectRows(Grouped, each List.Count([Emails]) = 1),
+		    WithEmail = Table.AddColumn(Unique, "Email", each [Emails]{0}, type text)
+		in
+		    Table.SelectColumns(WithEmail, {"Intake", "Track", "NameKey", "Email"})
+	lineageTag: ac6859ea-02d4-4724-85c0-2c0c62f4cf6c
+
+/// Participation rows with the learner email resolved (null = unmatched name).
+expression ParticipationMatched =
+		let
+		    Joined = Table.NestedJoin(ParticipationRaw, {"Intake", "Track", "NameKey"}, NameMap, {"Intake", "Track", "NameKey"}, "Map", JoinKind.LeftOuter),
+		    Expanded = Table.ExpandTableColumn(Joined, "Map", {"Email"})
+		in
+		    Expanded
+	lineageTag: b3f5869a-65fe-471d-b685-bf7fa968504e
+
+/// Graduation and certification status per learner email. Columns found by keyword (mail / grad / cert); values standardised to Graduate / Non-Graduate and Certified / Not Certified.
+expression StatusRaw =
+		let
+		    Files = Table.SelectRows(SourceFiles, each [Feed] = "Status" and Text.Lower([Extension]) = ".xlsx"),
+		    WithRows = Table.AddColumn(Files, "Rows", each
+		        let
+		            Sheets = Table.SelectRows(Excel.Workbook([Content], true), each [Kind] = "Sheet"),
+		            T = Sheets{0}[Data],
+		            Cols = Table.ColumnNames(T),
+		            Pick = (kw as text) => List.First(List.Select(Cols, each Text.Contains(Text.Lower(_), kw)), null),
+		            EmailCol = List.First(List.Select(Cols, each Text.Contains(Text.Lower(_), "mail")), Cols{0}),
+		            N = Table.RowCount(T),
+		            Col = (c) => if c = null then List.Repeat({null}, N) else Table.Column(T, c)
+		        in
+		            Table.FromColumns({Col(EmailCol), Col(Pick("grad")), Col(Pick("cert"))}, {"EmailRaw", "GradRaw", "CertRaw"})),
+		    Slim = Table.SelectColumns(WithRows, {"Intake", "Track", "Rows"}),
+		    Expanded = Table.ExpandTableColumn(Slim, "Rows", {"EmailRaw", "GradRaw", "CertRaw"}),
+		    WithEmail = Table.AddColumn(Expanded, "Email", each if [EmailRaw] = null then null else Text.Lower(Text.Trim(Text.From([EmailRaw]))), type nullable text),
+		    WithGrad = Table.AddColumn(WithEmail, "GraduationStatus", each
+		        let g = if [GradRaw] = null then "" else Text.Lower(Text.Trim(Text.From([GradRaw]))) in
+		            if g = "" then null
+		            else if Text.Contains(g, "non") or Text.Contains(g, "not") then "Non-Graduate"
+		            else if Text.Contains(g, "grad") then "Graduate" else null, type nullable text),
+		    WithCert = Table.AddColumn(WithGrad, "CertificationStatus", each
+		        let c = if [CertRaw] = null then "" else Text.Lower(Text.Trim(Text.From([CertRaw]))) in
+		            if c = "" then null
+		            else if Text.Contains(c, "not") or Text.Contains(c, "non") or Text.Contains(c, "uncert") then "Not Certified"
+		            else if Text.Contains(c, "cert") then "Certified" else null, type nullable text),
+		    Valid = Table.SelectRows(WithCert, each [Email] <> null and [Email] <> ""),
+		    Deduped = Table.Distinct(Valid, {"Intake", "Track", "Email"})
+		in
+		    Table.SelectColumns(Deduped, {"Intake", "Track", "Email", "GraduationStatus", "CertificationStatus"})
+	lineageTag: 5c686eab-99ee-4b2c-a0c4-6914492d060d
+
+/// Labs and quizzes unpivoted to learner x week x type. Sheets recognised by name (lab / quiz), week columns by the word 'week'. Blank cells kept as null (missing submission); zeros kept as zeros.
+expression AssessmentRaw =
+		let
+		    Files = Table.SelectRows(SourceFiles, each [Feed] = "Assessment" and Text.Lower([Extension]) = ".xlsx"),
+		    WithSheets = Table.AddColumn(Files, "Sheets", each Table.SelectRows(Excel.Workbook([Content], true), each [Kind] = "Sheet")),
+		    Slim = Table.SelectColumns(WithSheets, {"Intake", "Track", "Sheets"}),
+		    Expanded = Table.ExpandTableColumn(Slim, "Sheets", {"Name", "Data"}, {"SheetName", "Data"}),
+		    WithType = Table.AddColumn(Expanded, "AssessmentType", each let n = Text.Lower([SheetName]) in if Text.Contains(n, "lab") then "Lab" else if Text.Contains(n, "quiz") then "Quiz" else null, type nullable text),
+		    Recognised = Table.SelectRows(WithType, each [AssessmentType] <> null),
+		    WithLong = Table.AddColumn(Recognised, "Long", each
+		        let
+		            T = [Data],
+		            Cols = Table.ColumnNames(T),
+		            EmailCol = List.First(List.Select(Cols, each Text.Contains(Text.Lower(_), "mail")), Cols{0}),
+		            WeekCols = List.Select(Cols, each Text.Contains(Text.Lower(_), "week")),
+		            Emails = Table.Column(T, EmailCol),
+		            PerWeek = List.Transform(WeekCols, (c) => Table.FromColumns({Emails, Table.Column(T, c), List.Repeat({c}, List.Count(Emails))}, {"EmailRaw", "ScoreRaw", "WeekHeader"}))
+		        in
+		            Table.Combine(PerWeek & {#table({"EmailRaw", "ScoreRaw", "WeekHeader"}, {})})),
+		    Slim2 = Table.SelectColumns(WithLong, {"Intake", "Track", "AssessmentType", "Long"}),
+		    Expanded2 = Table.ExpandTableColumn(Slim2, "Long", {"EmailRaw", "ScoreRaw", "WeekHeader"}),
+		    WithEmail = Table.AddColumn(Expanded2, "Email", each if [EmailRaw] = null then null else Text.Lower(Text.Trim(Text.From([EmailRaw]))), type nullable text),
+		    WithWeek = Table.AddColumn(WithEmail, "ProgramWeek", each try Number.From(Text.Select(Text.From([WeekHeader]), {"0".."9"})) otherwise null, type nullable number),
+		    WithScore = Table.AddColumn(WithWeek, "Score", each if [ScoreRaw] = null or Text.Trim(Text.From([ScoreRaw])) = "" then null else try Number.From([ScoreRaw]) otherwise null, type nullable number),
+		    Valid = Table.SelectRows(WithScore, each [Email] <> null and Text.Contains([Email], "@"))
+		in
+		    Table.SelectColumns(Valid, {"Intake", "Track", "Email", "AssessmentType", "ProgramWeek", "Score"})
+	lineageTag: abe2e4d8-740d-4401-b43c-29b37bf3ec43
+
+/// One row per intake folder. Cohort start = Monday of the first Zoom class date; cohort name derived from it (e.g. 'Aug 2024 intake'), with the folder name appended only if two intakes share a month.
+expression CohortInfo =
+		let
+		    Grouped = Table.Group(Table.SelectColumns(ZoomDaily, {"Intake", "ClassDate"}), {"Intake"}, {{"FirstClassDate", each List.Min([ClassDate]), type date}, {"LastClassDate", each List.Max([ClassDate]), type date}}),
+		    WithStart = Table.AddColumn(Grouped, "CohortStartDate", each Date.StartOfWeek([FirstClassDate], Day.Monday), type date),
+		    WithLabel = Table.AddColumn(WithStart, "BaseLabel", each Date.ToText([CohortStartDate], [Format = "MMM yyyy", Culture = "en-US"]) & " intake", type text),
+		    Counts = Table.Group(WithLabel, {"BaseLabel"}, {{"N", each Table.RowCount(_), Int64.Type}}),
+		    Joined = Table.NestedJoin(WithLabel, {"BaseLabel"}, Counts, {"BaseLabel"}, "C", JoinKind.LeftOuter),
+		    Expanded = Table.ExpandTableColumn(Joined, "C", {"N"}),
+		    WithName = Table.AddColumn(Expanded, "CohortName", each if [N] > 1 then [BaseLabel] & " (" & [Intake] & ")" else [BaseLabel], type text)
+		in
+		    Table.SelectColumns(WithName, {"Intake", "CohortName", "CohortStartDate", "FirstClassDate", "LastClassDate"})
+	lineageTag: 44900601-0686-47c7-8b28-6b513070ce4a
+
+/// The class-day spine: one row per intake x track x Zoom file date. A week counts as 'arrived' when its Zoom files land. Program week is computed from the date relative to the cohort start (not from the folder name).
+expression ClassDays =
+		let
+		    Days = Table.Distinct(Table.SelectColumns(ZoomDaily, {"Intake", "Track", "ClassDate"})),
+		    Joined = Table.NestedJoin(Days, {"Intake"}, CohortInfo, {"Intake"}, "C", JoinKind.LeftOuter),
+		    Expanded = Table.ExpandTableColumn(Joined, "C", {"CohortStartDate"}),
+		    WithWeek = Table.AddColumn(Expanded, "ProgramWeek", each Number.IntegerDivide(Duration.Days([ClassDate] - [CohortStartDate]), 7) + 1, Int64.Type)
+		in
+		    Table.SelectColumns(WithWeek, {"Intake", "Track", "ClassDate", "ProgramWeek"})
+	lineageTag: a926bea0-4211-4609-b858-41eb88aee8bf
+
+/// Roster = union of emails seen in Zoom, status and labs/quizzes, per intake and track. Learner key = intake|track|email.
+expression LearnerBase =
+		let
+		    Keys = {"Intake", "Track", "Email"},
+		    All = Table.Distinct(Table.Combine({Table.SelectColumns(ZoomDaily, Keys), Table.SelectColumns(StatusRaw, Keys), Table.SelectColumns(AssessmentRaw, Keys)})),
+		    WithKey = Table.AddColumn(All, "LearnerKey", each [Intake] & "|" & [Track] & "|" & [Email], type text)
+		in
+		    WithKey
+	lineageTag: bdae24a9-1516-4a93-9e47-f1ada033fef0
+

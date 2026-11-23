@@ -1,0 +1,30 @@
+/// Dimension: programme week 1..N (relative to each cohort's start). Shared by Engagement and Assessment so attendance, participation and scores slice by the same week.
+table 'Program Week'
+	lineageTag: cfc30b75-5c66-4ca3-a6a0-6fd43d6e9f43
+
+	/// Week number of the programme (1 = first week of the cohort).
+	column 'Program Week'
+		dataType: int64
+		isKey
+		lineageTag: 36505c49-dfd0-4632-bc45-18b847b0b76a
+		summarizeBy: none
+		sourceColumn: Program Week
+
+	/// 'Week 1', 'Week 2', ...
+	column 'Week Label'
+		dataType: string
+		lineageTag: 22bd4c1b-73f2-4f92-9e58-afa7333e6b80
+		sourceColumn: Week Label
+		sortByColumn: 'Program Week'
+
+	partition 'Program Week' = m
+		mode: import
+		source =
+				let
+				    MaxWeek = List.Max(List.Combine({List.Transform(ClassDays[ProgramWeek], Number.From), {1}})),
+				    Weeks = Table.FromList({1..MaxWeek}, Splitter.SplitByNothing(), {"Program Week"}),
+				    Typed = Table.TransformColumnTypes(Weeks, {{"Program Week", Int64.Type}}),
+				    Label = Table.AddColumn(Typed, "Week Label", each "Week " & Text.From([Program Week]), type text)
+				in
+				    Label
+

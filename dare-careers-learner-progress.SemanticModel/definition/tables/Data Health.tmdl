@@ -1,0 +1,140 @@
+/// Refresh check (improvement beyond the brief): what the last refresh found per intake and track - files per feed, class days per week, unmatched participation names, learners missing from a feed, week-folder/date disagreements, unreadable durations. Read it before trusting Monday's flags.
+table 'Data Health'
+	lineageTag: 2f7f28a7-25d7-43ec-a1a7-7797bff714e0
+
+	/// Cohort the check relates to.
+	column Cohort
+		dataType: string
+		lineageTag: eb1c60f8-397e-47fd-8226-0578273ab08e
+		sourceColumn: Cohort
+
+	/// Intake folder name as found on disk.
+	column 'Intake Folder'
+		dataType: string
+		lineageTag: e63101bb-645b-4cba-90a1-a7e511e77a35
+		sourceColumn: Intake Folder
+
+	/// Track the check relates to.
+	column Track
+		dataType: string
+		lineageTag: 5037d274-02f3-40e9-a0d5-fc387dfe0fad
+		sourceColumn: Track
+
+	/// What was checked.
+	column Check
+		dataType: string
+		lineageTag: e52f1d2b-db96-49b9-a96e-821bc82a104c
+		sourceColumn: Check
+
+	/// Warning = look before trusting the flags; Info = expected/explanatory; OK = as expected.
+	column Severity
+		dataType: string
+		lineageTag: 59778a3b-da21-498e-ac85-8a66fbf8b02e
+		sourceColumn: Severity
+		sortByColumn: 'Severity Order'
+
+	/// Sort key for Severity.
+	column 'Severity Order'
+		dataType: int64
+		isHidden
+		lineageTag: 37c610d0-0ce5-4400-b9ea-47be0fed41e8
+		summarizeBy: none
+		sourceColumn: Severity Order
+
+	/// Programme week, where the check is per week.
+	column Week
+		dataType: int64
+		lineageTag: db25490c-faa4-4655-b68e-5d04e03d884c
+		summarizeBy: none
+		sourceColumn: Week
+
+	/// The file, name, email or date concerned.
+	column Item
+		dataType: string
+		lineageTag: fdde5ed7-9ea3-49bc-9e43-05c423ed758e
+		sourceColumn: Item
+
+	/// How many.
+	column Count
+		dataType: int64
+		lineageTag: 2322f9b0-4931-4ec6-822b-b1f705a06e3d
+		summarizeBy: sum
+		sourceColumn: Count
+
+	partition 'Data Health' = m
+		mode: import
+		source =
+				let
+				    Std = (t as table, check as text, defaultSeverity as text) as table =>
+				        let
+				            Cols = Table.ColumnNames(t),
+				            A = if List.Contains(Cols, "Week") then t else Table.AddColumn(t, "Week", each null),
+				            B = if List.Contains(Cols, "Item") then A else Table.AddColumn(A, "Item", each null),
+				            C = if List.Contains(Cols, "Severity") then B else Table.AddColumn(B, "Severity", each defaultSeverity),
+				            D = Table.AddColumn(C, "Check", each check)
+				        in
+				            Table.SelectColumns(D, {"Intake", "Track", "Check", "Severity", "Week", "Item", "Count"}),
+				    Keys = {"Intake", "Track", "Email"},
+				    DateText = (d) => Date.ToText(d, [Format = "dd-MMM-yyyy", Culture = "en-US"]),
+				
+				    FilesByFeed = Table.Group(SourceFiles, {"Intake", "Track", "Feed"}, {{"Count", each Table.RowCount(_), Int64.Type}}),
+				    FilesCheck = Std(Table.AddColumn(Table.RenameColumns(FilesByFeed, {{"Feed", "Item"}}), "Severity", each if [Item] = "Unrecognised" then "Warning" else "Info"), "Files loaded per feed", "Info"),
+				
+				    DaysByWeek = Table.Group(ClassDays, {"Intake", "Track", "ProgramWeek"}, {{"Count", each Table.RowCount(_), Int64.Type}}),
+				    DaysCheck = Std(Table.AddColumn(Table.AddColumn(Table.RenameColumns(DaysByWeek, {{"ProgramWeek", "Week"}}), "Item", each "Zoom class-day files found (5 expected)"), "Severity", each if [Count] < 5 then "Warning" else "OK"), "Class days loaded per week", "OK"),
+				
+				    Unmatched = Table.Group(Table.SelectRows(ParticipationMatched, each [Email] = null), {"Intake", "Track", "ParticipantName"}, {{"Count", each Table.RowCount(_), Int64.Type}}),
+				    UnmatchedCheck = Std(Table.RenameColumns(Unmatched, {{"ParticipantName", "Item"}}), "Participation name not matched to a learner", "Warning"),
+				
+				    PartDays = Table.Distinct(Table.SelectColumns(ParticipationRaw, {"Intake", "Track", "ClassDate"})),
+				    PartNoZoom = Table.NestedJoin(PartDays, {"Intake", "Track", "ClassDate"}, ClassDays, {"Intake", "Track", "ClassDate"}, "Z", JoinKind.LeftAnti),
+				    PartNoZoomCheck = Std(Table.AddColumn(Table.AddColumn(PartNoZoom, "Item", each DateText([ClassDate])), "Count", each 1), "Participation day with no Zoom file (not counted yet)", "Info"),
+				    ZoomNoPart = Table.NestedJoin(ClassDays, {"Intake", "Track", "ClassDate"}, PartDays, {"Intake", "Track", "ClassDate"}, "P", JoinKind.LeftAnti),
+				    ZoomNoPartCheck = Std(Table.AddColumn(Table.AddColumn(Table.RenameColumns(ZoomNoPart, {{"ProgramWeek", "Week"}}), "Item", each DateText([ClassDate])), "Count", each 1), "Class day with no participation record", "Warning"),
+				
+				    NoStatus = Table.NestedJoin(LearnerBase, Keys, StatusRaw, Keys, "S", JoinKind.LeftAnti),
+				    NoStatusCheck = Std(Table.Group(NoStatus, {"Intake", "Track"}, {{"Count", each Table.RowCount(_), Int64.Type}}), "Learners without a graduation status yet", "Info"),
+				    ZoomLearners = Table.Distinct(Table.SelectColumns(ZoomDaily, Keys)),
+				    NoZoom = Table.NestedJoin(LearnerBase, Keys, ZoomLearners, Keys, "Z", JoinKind.LeftAnti),
+				    NoZoomCheck = Std(Table.AddColumn(Table.RenameColumns(Table.SelectColumns(NoZoom, Keys), {{"Email", "Item"}}), "Count", each 1), "Learner never seen in Zoom", "Warning"),
+				    AssessLearners = Table.Distinct(Table.SelectColumns(AssessmentRaw, Keys)),
+				    NoAssess = Table.NestedJoin(LearnerBase, Keys, AssessLearners, Keys, "A", JoinKind.LeftAnti),
+				    NoAssessCheck = Std(Table.AddColumn(Table.RenameColumns(Table.SelectColumns(NoAssess, Keys), {{"Email", "Item"}}), "Count", each 1), "Learner missing from labs & quizzes", "Warning"),
+				
+				    TrackList = Table.Group(Table.SelectColumns(LearnerBase, Keys), {"Intake", "Email"}, {{"AllTracks", each List.Sort(List.Distinct([Track])), type list}}),
+				    MultiEmails = Table.SelectRows(TrackList, each List.Count([AllTracks]) > 1),
+				    MultiRows = Table.ExpandListColumn(Table.AddColumn(MultiEmails, "Track", each [AllTracks]), "Track"),
+				    MultiItems = Table.AddColumn(MultiRows, "Item", each [Email] & " - also in " & Text.Combine(List.RemoveItems([AllTracks], {[Track]}), ", "), type text),
+				    MultiTrackCheck = Std(Table.AddColumn(MultiItems, "Count", each 1, Int64.Type), "Learner in more than one track in the same intake (brief allows one)", "Warning"),
+				
+				    DupAssess = Table.SelectRows(Table.Group(AssessmentRaw, {"Intake", "Track", "Email", "AssessmentType", "ProgramWeek"}, {{"N", each Table.RowCount(_), Int64.Type}}), each [N] > 1),
+				    DupCheck = Std(Table.AddColumn(Table.AddColumn(Table.RenameColumns(DupAssess, {{"ProgramWeek", "Week"}}), "Item", each [Email] & " (" & [AssessmentType] & ")"), "Count", each [N]), "Duplicate lab/quiz rows (first kept)", "Warning"),
+				
+				    ZoomFiles = Table.SelectRows(SourceFiles, each [Feed] = "Zoom"),
+				    ZF = Table.AddColumn(ZoomFiles, "ClassDate", each try Date.FromText(Text.Trim(Text.BeforeDelimiter([Name], ".", {0, RelativePosition.FromEnd})), [Format = "dd-MMM-yyyy", Culture = "en-US"]) otherwise null),
+				    ZF2 = Table.AddColumn(ZF, "FolderWeek", each try Number.From(Text.Select([SubFolder], {"0".."9"})) otherwise null),
+				    BadName = Table.SelectRows(ZF2, each [ClassDate] = null),
+				    BadNameCheck = Std(Table.AddColumn(Table.RenameColumns(Table.SelectColumns(BadName, {"Intake", "Track", "Name"}), {{"Name", "Item"}}), "Count", each 1), "Zoom file name is not a date (file ignored)", "Warning"),
+				    DupDay = Table.SelectRows(Table.Group(Table.SelectRows(ZF2, each [ClassDate] <> null), {"Intake", "Track", "ClassDate"}, {{"Count", each Table.RowCount(_), Int64.Type}}), each [Count] > 1),
+				    DupDayCheck = Std(Table.AddColumn(DupDay, "Item", each DateText([ClassDate])), "More than one Zoom file for the same day", "Warning"),
+				    WithWeek = Table.ExpandTableColumn(Table.NestedJoin(Table.SelectRows(ZF2, each [ClassDate] <> null), {"Intake", "Track", "ClassDate"}, ClassDays, {"Intake", "Track", "ClassDate"}, "C", JoinKind.Inner), "C", {"ProgramWeek"}),
+				    Mismatch = Table.SelectRows(WithWeek, each [FolderWeek] <> null and [FolderWeek] <> [ProgramWeek]),
+				    MismatchCheck = Std(Table.AddColumn(Table.RenameColumns(Table.SelectColumns(Mismatch, {"Intake", "Track", "Name", "ProgramWeek"}), {{"Name", "Item"}, {"ProgramWeek", "Week"}}), "Count", each 1), "Week folder disagrees with file date (date used)", "Warning"),
+				
+				    BadDur = Table.Group(Table.SelectRows(ZoomRaw, each [Minutes] = null), {"Intake", "Track"}, {{"Count", each Table.RowCount(_), Int64.Type}}),
+				    BadDurCheck = Std(BadDur, "Zoom rows with unreadable duration (counted as 0 min)", "Warning"),
+				    Short = Table.Group(Table.SelectRows(ZoomDaily, each [Minutes] <> null and [Minutes] <= 30), {"Intake", "Track"}, {{"Count", each Table.RowCount(_), Int64.Type}}),
+				    ShortCheck = Std(Short, "Zoom sessions of 30 min or less (not attended)", "Info"),
+				    Exactly30 = Table.Group(Table.SelectRows(ZoomDaily, each [Minutes] = 30), {"Intake", "Track"}, {{"Count", each Table.RowCount(_), Int64.Type}}),
+				    Exactly30Check = Std(Exactly30, "Zoom sessions of exactly 30 min (not attended - rule is more than 30)", "Info"),
+				
+				    Combined = Table.Combine({FilesCheck, DaysCheck, UnmatchedCheck, PartNoZoomCheck, ZoomNoPartCheck, NoStatusCheck, NoZoomCheck, NoAssessCheck, MultiTrackCheck, DupCheck, BadNameCheck, DupDayCheck, MismatchCheck, BadDurCheck, ShortCheck, Exactly30Check}),
+				    WithCohort = Table.ExpandTableColumn(Table.NestedJoin(Combined, {"Intake"}, CohortInfo, {"Intake"}, "C", JoinKind.LeftOuter), "C", {"CohortName"}),
+				    Cohort = Table.AddColumn(WithCohort, "Cohort", each if [CohortName] = null then [Intake] else [CohortName], type text),
+				    SevOrder = Table.AddColumn(Cohort, "Severity Order", each if [Severity] = "Warning" then 1 else if [Severity] = "Info" then 2 else 3, Int64.Type),
+				    Selected = Table.SelectColumns(SevOrder, {"Cohort", "Intake", "Track", "Check", "Severity", "Severity Order", "Week", "Item", "Count"}),
+				    Renamed = Table.RenameColumns(Selected, {{"Intake", "Intake Folder"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Cohort", type text}, {"Intake Folder", type text}, {"Track", type text}, {"Check", type text}, {"Severity", type text}, {"Week", Int64.Type}, {"Item", type text}, {"Count", Int64.Type}})
+				in
+				    Typed
+

@@ -1,0 +1,110 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "1348ff24fb5e2a1f3fcd",
+  "position": {
+    "x": 968,
+    "y": 244,
+    "z": 8000,
+    "height": 400,
+    "width": 928,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "As Of Week"
+                    }
+                  },
+                  "Property": "As-Of Week Label"
+                }
+              },
+              "queryRef": "As Of Week.As-Of Week Label",
+              "nativeQueryRef": "As-Of Week Label",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Flag Precision"
+                }
+              },
+              "queryRef": "Key Measures.Flag Precision",
+              "nativeQueryRef": "Flag Precision",
+              "displayName": "Hit rate of the flag"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Non-Graduation Rate"
+                }
+              },
+              "queryRef": "Key Measures.Non-Graduation Rate",
+              "nativeQueryRef": "Non-Graduation Rate",
+              "displayName": "Hit rate calling at random"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Flag Catch Rate"
+                }
+              },
+              "queryRef": "Key Measures.Flag Catch Rate",
+              "nativeQueryRef": "Flag Catch Rate",
+              "displayName": "Share of non-graduates caught"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Hit rate vs random, and share of non-graduates caught'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

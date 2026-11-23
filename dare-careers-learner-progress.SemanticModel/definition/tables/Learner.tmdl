@@ -1,0 +1,123 @@
+/// Dimension: one row per learner per cohort and track (grain: intake x track x email). Cohort and Track are derived from the folder path. Graduation/certification are final outcomes - used for reporting and back-testing only, never by the at-risk flag.
+table Learner
+	lineageTag: ec5b59f8-395c-438e-860b-e6d81d4a5ff8
+
+	/// Surrogate key: intake folder | track | email.
+	column 'Learner Key'
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: e24ee39b-bb6e-4691-b5b1-3035fd8e1633
+		sourceColumn: Learner Key
+
+	/// Learner name as shown in Zoom (email if never seen in Zoom).
+	column Learner
+		dataType: string
+		lineageTag: 4758ca3f-4f5e-4671-8fa4-f203e2036f89
+		sourceColumn: Learner
+
+	/// Learner email, lower-cased and trimmed.
+	column Email
+		dataType: string
+		lineageTag: 628b4aed-1193-4495-be04-d2d4144ca43e
+		sourceColumn: Email
+
+	/// Training track, derived from the track folder name (e.g. 'Cloud', 'Power BI').
+	column Track
+		dataType: string
+		lineageTag: e7220891-32fb-468d-8fea-9ce03a99e469
+		sourceColumn: Track
+
+	/// Intake, derived from the intake folder's first class date (e.g. 'Aug 2024 intake').
+	column Cohort
+		dataType: string
+		lineageTag: 18546f26-913f-46b9-b56d-40b5db591aae
+		sourceColumn: Cohort
+		sortByColumn: 'Cohort Start Date'
+
+	/// Monday of the cohort's first class week.
+	column 'Cohort Start Date'
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 604f29c1-a2c7-45be-9ef1-846a4c389cf7
+		summarizeBy: none
+		sourceColumn: Cohort Start Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Name of the intake folder the files arrived in.
+	column 'Intake Folder'
+		dataType: string
+		isHidden
+		lineageTag: 5874b6bb-b57e-4efe-b6b2-fdbca47d8aae
+		sourceColumn: Intake Folder
+
+	/// Graduate / Non-Graduate / Not yet recorded. Final outcome - never used by the at-risk flag.
+	column 'Graduation Status'
+		dataType: string
+		lineageTag: 609be493-d460-4f35-bdfb-33b9433d4f5f
+		sourceColumn: Graduation Status
+
+	/// Certified / Not Certified / Not yet recorded.
+	column 'Certification Status'
+		dataType: string
+		lineageTag: 8135c671-6cd5-4e43-8bc8-bb253ea4af39
+		sourceColumn: Certification Status
+
+	/// Combined outcome: Graduated & certified, Graduated not certified, Did not graduate, Not yet recorded.
+	column Outcome
+		dataType: string
+		lineageTag: d0c14681-56c5-48e9-b0ca-c6bed403b22b
+		sourceColumn: Outcome
+		sortByColumn: 'Outcome Order'
+
+	/// Sort order for Outcome.
+	column 'Outcome Order'
+		dataType: int64
+		isHidden
+		lineageTag: 4fb14f90-18df-4414-a125-edececbd5ec2
+		summarizeBy: none
+		sourceColumn: Outcome Order
+
+	/// Drill-down: Cohort > Track > Learner.
+	hierarchy 'Cohort Hierarchy'
+		lineageTag: 21cbd233-2fcc-45e5-9444-efe02d44a544
+
+		level Cohort
+			lineageTag: 904ad10f-ecc0-471c-90cc-acecac826139
+			column: Cohort
+
+		level Track
+			lineageTag: 7ea69e69-bea7-4813-80cc-6065b2efdc63
+			column: Track
+
+		level Learner
+			lineageTag: d4389d79-df70-40a5-ae49-1df8952b5eed
+			column: Learner
+
+	partition Learner = m
+		mode: import
+		source =
+				let
+				    Keys = {"Intake", "Track", "Email"},
+				    Names = Table.Group(Table.SelectRows(ZoomDaily, each [ZoomName] <> null), Keys, {{"LearnerName", each List.Mode([ZoomName]), type text}}),
+				    J1 = Table.NestedJoin(LearnerBase, Keys, Names, Keys, "N", JoinKind.LeftOuter),
+				    E1 = Table.ExpandTableColumn(J1, "N", {"LearnerName"}),
+				    J2 = Table.NestedJoin(E1, Keys, StatusRaw, Keys, "S", JoinKind.LeftOuter),
+				    E2 = Table.ExpandTableColumn(J2, "S", {"GraduationStatus", "CertificationStatus"}),
+				    J3 = Table.NestedJoin(E2, {"Intake"}, CohortInfo, {"Intake"}, "C", JoinKind.LeftOuter),
+				    E3 = Table.ExpandTableColumn(J3, "C", {"CohortName", "CohortStartDate"}),
+				    WithLearner = Table.AddColumn(E3, "Learner", each if [LearnerName] = null then [Email] else [LearnerName], type text),
+				    WithCohort = Table.AddColumn(WithLearner, "Cohort", each if [CohortName] = null then [Intake] else [CohortName], type text),
+				    WithGrad = Table.AddColumn(WithCohort, "Graduation Status", each if [GraduationStatus] = null then "Not yet recorded" else [GraduationStatus], type text),
+				    WithCert = Table.AddColumn(WithGrad, "Certification Status", each if [CertificationStatus] = null then "Not yet recorded" else [CertificationStatus], type text),
+				    WithOutcome = Table.AddColumn(WithCert, "Outcome", each if [Graduation Status] = "Graduate" and [Certification Status] = "Certified" then "Graduated & certified" else if [Graduation Status] = "Graduate" then "Graduated, not certified" else if [Graduation Status] = "Non-Graduate" then "Did not graduate" else "Not yet recorded", type text),
+				    WithOrder = Table.AddColumn(WithOutcome, "Outcome Order", each if [Outcome] = "Graduated & certified" then 1 else if [Outcome] = "Graduated, not certified" then 2 else if [Outcome] = "Did not graduate" then 3 else 4, Int64.Type),
+				    Selected = Table.SelectColumns(WithOrder, {"LearnerKey", "Learner", "Email", "Track", "Cohort", "CohortStartDate", "Intake", "Graduation Status", "Certification Status", "Outcome", "Outcome Order"}),
+				    Renamed = Table.RenameColumns(Selected, {{"LearnerKey", "Learner Key"}, {"CohortStartDate", "Cohort Start Date"}, {"Intake", "Intake Folder"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Learner Key", type text}, {"Learner", type text}, {"Email", type text}, {"Track", type text},{"Cohort", type text}, {"Cohort Start Date", type date}, {"Intake Folder", type text}, {"Outcome Order", Int64.Type}})
+				in
+				    Typed
+

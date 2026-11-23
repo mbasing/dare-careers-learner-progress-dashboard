@@ -1,0 +1,90 @@
+/// Fact: one row per learner per class day (every learner x every Zoom class day of their cohort and track, so absences are explicit rows). Attended = more than 30 minutes in the Zoom session.
+table Engagement
+	lineageTag: 46913c01-d28a-48ca-8209-bab2aa0ef0f9
+
+	/// Foreign key to Learner.
+	column 'Learner Key'
+		dataType: string
+		isHidden
+		lineageTag: e809d078-15af-49e2-adcc-7d4304dd73b3
+		sourceColumn: Learner Key
+
+	/// Class day (from the Zoom file name). Foreign key to Date.
+	column 'Class Date'
+		dataType: dateTime
+		isHidden
+		formatString: dd mmm yyyy
+		lineageTag: fb56e956-e322-428a-9900-7ccc11f93f7b
+		summarizeBy: none
+		sourceColumn: Class Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Week of the programme (1 = cohort's first week). Foreign key to Program Week.
+	column 'Program Week'
+		dataType: int64
+		isHidden
+		lineageTag: dae8bf20-cd95-4d25-a2e7-754b4515c236
+		summarizeBy: none
+		sourceColumn: Program Week
+
+	/// Total Zoom minutes that day (reconnects summed); 0 if not in the Zoom file.
+	column 'Minutes In Session'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 80dd3a56-d2d0-472c-8827-502880408855
+		summarizeBy: none
+		sourceColumn: Minutes In Session
+
+	/// 1 if the learner appears in that day's Zoom file at all.
+	column 'Joined Zoom'
+		dataType: int64
+		isHidden
+		lineageTag: 8ec3ab95-88c6-4d06-81f3-d01be5b59c5d
+		summarizeBy: none
+		sourceColumn: Joined Zoom
+
+	/// 1 if Minutes In Session > 30 (the business rule), else 0.
+	column Attended
+		dataType: int64
+		isHidden
+		lineageTag: 73f85b43-5648-40c9-bad0-ae8cfeb4aa0a
+		summarizeBy: none
+		sourceColumn: Attended
+
+	/// 1 if the learner is named in that day's participation record, else 0. Independent of attendance.
+	column Participated
+		dataType: int64
+		isHidden
+		lineageTag: 6a3dfccf-e94e-47fc-815b-491fa6458f75
+		summarizeBy: none
+		sourceColumn: Participated
+
+	partition Engagement = m
+		mode: import
+		source =
+				let
+				    Keys4 = {"Intake", "Track", "Email", "ClassDate"},
+				    L = Table.SelectColumns(LearnerBase, {"Intake", "Track", "Email", "LearnerKey"}),
+				    CD = Table.RenameColumns(ClassDays, {{"Intake", "CD_Intake"}, {"Track", "CD_Track"}}),
+				    Spine = Table.Join(L, {"Intake", "Track"}, CD, {"CD_Intake", "CD_Track"}, JoinKind.Inner),
+				    Z = Table.SelectColumns(ZoomDaily, {"Intake", "Track", "Email", "ClassDate", "Minutes", "ZoomRows"}),
+				    J1 = Table.NestedJoin(Spine, Keys4, Z, Keys4, "Z", JoinKind.LeftOuter),
+				    E1 = Table.ExpandTableColumn(J1, "Z", {"Minutes", "ZoomRows"}, {"ZMinutes", "ZRows"}),
+				    P = Table.Distinct(Table.SelectColumns(Table.SelectRows(ParticipationMatched, each [Email] <> null), Keys4)),
+				    PF = Table.AddColumn(P, "PFlag", each 1, Int64.Type),
+				    J2 = Table.NestedJoin(E1, Keys4, PF, Keys4, "P", JoinKind.LeftOuter),
+				    E2 = Table.ExpandTableColumn(J2, "P", {"PFlag"}),
+				    WithMinutes = Table.AddColumn(E2, "Minutes In Session", each if [ZMinutes] = null then 0 else [ZMinutes], type number),
+				    WithJoined = Table.AddColumn(WithMinutes, "Joined Zoom", each if [ZRows] = null then 0 else 1, Int64.Type),
+				    WithAttended = Table.AddColumn(WithJoined, "Attended", each if [Minutes In Session] > 30 then 1 else 0, Int64.Type),
+				    WithParticipated = Table.AddColumn(WithAttended, "Participated", each if [PFlag] = 1 then 1 else 0, Int64.Type),
+				    Selected = Table.SelectColumns(WithParticipated, {"LearnerKey", "ClassDate", "ProgramWeek", "Minutes In Session", "Joined Zoom", "Attended", "Participated"}),
+				    Renamed = Table.RenameColumns(Selected, {{"LearnerKey", "Learner Key"}, {"ClassDate", "Class Date"}, {"ProgramWeek", "Program Week"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Learner Key", type text}, {"Class Date", type date}, {"Program Week", Int64.Type}, {"Minutes In Session", type number}, {"Joined Zoom", Int64.Type}, {"Attended", Int64.Type}, {"Participated", Int64.Type}})
+				in
+				    Typed
+

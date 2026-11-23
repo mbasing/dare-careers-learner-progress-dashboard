@@ -1,0 +1,23 @@
+/// Disconnected selector for the Monday view: the at-risk flag for week N uses only data from weeks 1..N. Deliberately has NO relationship to the facts.
+table 'As Of Week'
+	lineageTag: 628b4c74-c43b-400a-b04a-dea971de130a
+
+	/// Programme week the Monday view is 'as of'. Single-select; if nothing is selected, the latest loaded week is used.
+	column 'As-Of Week'
+		formatString: 0
+		lineageTag: fb494ea8-8228-447b-acb0-701c9ffcebba
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [As-Of Week]
+
+	/// 'End of week N' - the flag shown is what was knowable when week N ended (i.e. on the Monday after).
+	column 'As-Of Week Label'
+		lineageTag: 5356b079-3b19-4c3c-b9fd-b143430e8468
+		isNameInferred
+		sourceColumn: [As-Of Week Label]
+		sortByColumn: 'As-Of Week'
+
+	partition 'As Of Week' = calculated
+		mode: import
+		source = SELECTCOLUMNS('Program Week', "As-Of Week", 'Program Week'[Program Week], "As-Of Week Label", "End of week " & 'Program Week'[Program Week])
+

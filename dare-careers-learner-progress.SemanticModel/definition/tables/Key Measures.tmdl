@@ -1,0 +1,492 @@
+/// Home table for all report measures (no data).
+table 'Key Measures'
+	lineageTag: 8a5be573-5689-4350-94bb-08561e94fc7c
+
+	/// Number of learners in the current filter (one per cohort x track x email).
+	measure 'Total Learners' = COUNTROWS ( Learner )
+		formatString: #,0
+		displayFolder: 1 Learners & Outcomes
+		lineageTag: 0ee8c1bd-a779-45b6-aaf5-a13348cbfffb
+
+	/// Learners whose final status is Graduate.
+	measure Graduates = CALCULATE ( COUNTROWS ( Learner ), KEEPFILTERS ( Learner[Graduation Status] = "Graduate" ) ) + 0
+		formatString: #,0
+		displayFolder: 1 Learners & Outcomes
+		lineageTag: b1dcc5ef-bbd5-4630-8cca-44f648d7322e
+
+	/// Learners whose final status is Non-Graduate. In this data non-graduates stayed to the end; 'dropping out' is defined as not graduating.
+	measure Non-Graduates = CALCULATE ( COUNTROWS ( Learner ), KEEPFILTERS ( Learner[Graduation Status] = "Non-Graduate" ) ) + 0
+		formatString: #,0
+		displayFolder: 1 Learners & Outcomes
+		lineageTag: cc7ad8a2-aab8-4bc0-a6db-101603763edb
+
+	/// Learners who graduated and passed the external exam.
+	measure Certified = CALCULATE ( COUNTROWS ( Learner ), KEEPFILTERS ( Learner[Certification Status] = "Certified" ) ) + 0
+		formatString: #,0
+		displayFolder: 1 Learners & Outcomes
+		lineageTag: b88b81e8-873f-48ef-858d-97a505ed3845
+
+	/// Learners with a recorded graduation outcome (excludes cohorts still in progress). Denominator for all outcome rates.
+	measure 'Learners With Outcome' = [Graduates] + [Non-Graduates]
+		formatString: #,0
+		displayFolder: 1 Learners & Outcomes
+		lineageTag: c209fd3c-ae9e-4a6e-882d-86c0adfbd65f
+
+	/// Graduates / learners with a recorded outcome.
+	measure 'Graduation Rate' = DIVIDE ( [Graduates], [Learners With Outcome] )
+		formatString: 0.0%
+		displayFolder: 1 Learners & Outcomes
+		lineageTag: 6bf50189-44c0-498d-bf75-660d3308b8ed
+
+	/// Non-graduates / learners with a recorded outcome. Also the base rate the at-risk flag must beat.
+	measure 'Non-Graduation Rate' = DIVIDE ( [Non-Graduates], [Learners With Outcome] )
+		formatString: 0.0%
+		displayFolder: 1 Learners & Outcomes
+		lineageTag: 5b3c386b-96e7-43b6-9920-4ddea692e796
+
+	/// Certified / learners with a recorded outcome (the figure the company sells).
+	measure 'Certification Rate' = DIVIDE ( [Certified], [Learners With Outcome] )
+		formatString: 0.0%
+		displayFolder: 1 Learners & Outcomes
+		lineageTag: da50d1ec-2546-428e-9260-fa4065c747ed
+
+	/// Share of graduates who also passed the external exam.
+	measure 'Certification Rate of Graduates' = DIVIDE ( [Certified], [Graduates] )
+		formatString: 0.0%
+		displayFolder: 1 Learners & Outcomes
+		lineageTag: 185b2c1d-f018-4f30-84a8-69e6c429ee11
+
+	/// Learner x class-day slots (every learner is expected at every class day of their cohort and track).
+	measure 'Scheduled Learner-Days' = COUNTROWS ( Engagement )
+		formatString: #,0
+		displayFolder: 2 Attendance & Participation
+		lineageTag: 3d0f9ccb-9cf7-40ed-bee6-e7d2291d178a
+
+	/// Learner-days with MORE than 30 minutes in the Zoom session (exactly 30 does not count).
+	measure 'Days Attended' = SUM ( Engagement[Attended] )
+		formatString: #,0
+		displayFolder: 2 Attendance & Participation
+		lineageTag: 5a4c1db3-14e1-4cf4-868e-0338bba3caaf
+
+	/// Days attended (>30 min) / scheduled learner-days.
+	measure 'Attendance Rate' = DIVIDE ( [Days Attended], [Scheduled Learner-Days] )
+		formatString: 0.0%
+		displayFolder: 2 Attendance & Participation
+		lineageTag: 7c12a3d1-379d-471a-8501-902bca7329ac
+
+	/// Learner-days on which the learner is named in the participation record.
+	measure 'Days Participated' = SUM ( Engagement[Participated] )
+		formatString: #,0
+		displayFolder: 2 Attendance & Participation
+		lineageTag: ea483b8a-324f-4f9f-bbaa-74f999f94dcb
+
+	/// Days participated / scheduled learner-days. Recorded independently of Zoom minutes.
+	measure 'Participation Rate' = DIVIDE ( [Days Participated], [Scheduled Learner-Days] )
+		formatString: 0.0%
+		displayFolder: 2 Attendance & Participation
+		lineageTag: 5b198d7a-40e5-469e-bab9-ece516666d3c
+
+	/// Average Zoom minutes on days the learner joined at all.
+	measure 'Avg Minutes In Session' = CALCULATE ( AVERAGE ( Engagement[Minutes In Session] ), KEEPFILTERS ( Engagement[Joined Zoom] = 1 ) )
+		formatString: #,0
+		displayFolder: 2 Attendance & Participation
+		lineageTag: 67091dd1-8f10-49cf-96cb-b4fa6a280438
+
+	/// Days the learner joined Zoom but stayed 30 minutes or less (not counted as attended).
+	measure 'Short Sessions' = CALCULATE ( COUNTROWS ( Engagement ), KEEPFILTERS ( Engagement[Joined Zoom] = 1 ), KEEPFILTERS ( Engagement[Attended] = 0 ) ) + 0
+		formatString: #,0
+		displayFolder: 2 Attendance & Participation
+		lineageTag: a4fbbb1a-e534-4b3f-ade2-0dcf16a79ae1
+
+	/// Distinct class days (Zoom files) loaded in the current filter.
+	measure 'Class Days Loaded' = DISTINCTCOUNT ( Engagement[Class Date] )
+		formatString: #,0
+		displayFolder: 2 Attendance & Participation
+		lineageTag: 18c08bb6-de90-404d-b9d6-681b6e1e775b
+
+	/// Average lab score (out of 100); zeros included, blanks excluded.
+	measure 'Avg Lab Score' = CALCULATE ( AVERAGE ( Assessment[Score] ), KEEPFILTERS ( Assessment[Assessment Type] = "Lab" ) )
+		formatString: 0.0
+		displayFolder: 3 Assessments
+		lineageTag: ee11f1f4-4a04-4895-ba1c-310b6dd13f39
+
+	/// Average quiz score (out of 100); zeros included, blanks excluded.
+	measure 'Avg Quiz Score' = CALCULATE ( AVERAGE ( Assessment[Score] ), KEEPFILTERS ( Assessment[Assessment Type] = "Quiz" ) )
+		formatString: 0.0
+		displayFolder: 3 Assessments
+		lineageTag: 873f1ba6-0d0f-4a33-9007-4ed8f376c03a
+
+	/// Average of all lab and quiz scores in the current filter.
+	measure 'Avg Assessment Score' = AVERAGE ( Assessment[Score] )
+		formatString: 0.0
+		displayFolder: 3 Assessments
+		lineageTag: b1290977-9786-49dc-9f69-896c18998bfe
+
+	/// Labs/quizzes scored exactly 0 - kept as real data (most look like work not handed in).
+	measure 'Zero Scores' = SUM ( Assessment[Is Zero] ) + 0
+		formatString: #,0
+		displayFolder: 3 Assessments
+		lineageTag: 28680234-75d6-4679-9df0-42ff732f2e88
+
+	/// Lab/quiz cells left blank for weeks that have arrived.
+	measure 'Missing Submissions' = COUNTROWS ( Assessment ) - SUM ( Assessment[Submitted] ) + 0
+		formatString: #,0
+		displayFolder: 3 Assessments
+		lineageTag: fff9e2cd-282e-4407-8825-a95ca50028e3
+
+	/// Labs/quizzes with no real work recorded (score 0 or blank).
+	measure 'Zero Or Missing' = SUM ( Assessment[Zero Or Missing] ) + 0
+		formatString: #,0
+		displayFolder: 3 Assessments
+		lineageTag: e17d77e5-2bf6-49a6-91de-17bb94b38643
+
+	/// Share of expected labs/quizzes with a score recorded.
+	measure 'Submission Rate' = DIVIDE ( SUM ( Assessment[Submitted] ), COUNTROWS ( Assessment ) )
+		formatString: 0.0%
+		displayFolder: 3 Assessments
+		lineageTag: 3f49b112-8319-497b-8deb-12cf92a5d662
+
+	/// Attendance rate in this week/day minus the rate across all weeks for the same learners - negative = a bad week.
+	measure 'Attendance Rate vs Programme Avg' =
+			VAR AllWeeks = CALCULATE ( [Attendance Rate], REMOVEFILTERS ( 'Program Week' ), REMOVEFILTERS ( 'Date' ) )
+			RETURN IF ( NOT ISBLANK ( [Attendance Rate] ), [Attendance Rate] - AllWeeks )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 4 Trends & Anomalies
+		lineageTag: e2be6565-d813-4307-b579-0ebc2b17eebf
+
+	/// Participation rate in this week/day minus the rate across all weeks.
+	measure 'Participation Rate vs Programme Avg' =
+			VAR AllWeeks = CALCULATE ( [Participation Rate], REMOVEFILTERS ( 'Program Week' ), REMOVEFILTERS ( 'Date' ) )
+			RETURN IF ( NOT ISBLANK ( [Participation Rate] ), [Participation Rate] - AllWeeks )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 4 Trends & Anomalies
+		lineageTag: c76ab4c2-c8e8-4e3d-bf4f-2029602a64d4
+
+	/// Average score this week minus the average across all weeks - flags a bad lab or quiz week.
+	measure 'Avg Score vs Programme Avg' =
+			VAR AllWeeks = CALCULATE ( [Avg Assessment Score], REMOVEFILTERS ( 'Program Week' ) )
+			RETURN IF ( NOT ISBLANK ( [Avg Assessment Score] ), [Avg Assessment Score] - AllWeeks )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: 4 Trends & Anomalies
+		lineageTag: 04514da7-f944-4007-b32f-6c1dcd358ef7
+
+	/// Track's average score minus all tracks combined (same weeks/cohort) - shows a track falling behind.
+	measure 'Avg Score vs All Tracks' =
+			VAR AllTracks = CALCULATE ( [Avg Assessment Score], REMOVEFILTERS ( Learner[Track] ) )
+			RETURN IF ( NOT ISBLANK ( [Avg Assessment Score] ), [Avg Assessment Score] - AllTracks )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: 4 Trends & Anomalies
+		lineageTag: 0b9464b1-b77d-4399-a1d8-4645e8ca5d72
+
+	/// Track's attendance rate minus all tracks combined.
+	measure 'Attendance Rate vs All Tracks' =
+			VAR AllTracks = CALCULATE ( [Attendance Rate], REMOVEFILTERS ( Learner[Track] ) )
+			RETURN IF ( NOT ISBLANK ( [Attendance Rate] ), [Attendance Rate] - AllTracks )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 4 Trends & Anomalies
+		lineageTag: 10903eef-310d-4adc-8cb1-22f137f6ac34
+
+	/// Last programme week whose Zoom files have been loaded (for the learners in the current filter).
+	measure 'Latest Loaded Week' = CALCULATE ( MAX ( Engagement[Program Week] ), REMOVEFILTERS ( 'Program Week' ), REMOVEFILTERS ( 'Date' ) )
+		formatString: 0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 1688c8fb-3bea-46e8-ae62-bbca5a673d6e
+
+	/// Last class date loaded.
+	measure 'Data Through Date' = CALCULATE ( MAX ( Engagement[Class Date] ), REMOVEFILTERS ( 'Program Week' ), REMOVEFILTERS ( 'Date' ) )
+		formatString: dd mmm yyyy
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 00fc8499-a9c8-4710-998e-59e497d6e7aa
+
+	/// The week the flag is evaluated 'as of': the week on the row when a visual is split by Program Week (week-by-week story), otherwise the As-Of Week slicer, otherwise the latest loaded week. Never later than the data loaded.
+	measure 'Selected As-Of Week' =
+			VAR Latest = [Latest Loaded Week]
+			VAR Picked =
+			    IF (
+			        ISINSCOPE ( 'Program Week'[Program Week] ) || ISINSCOPE ( 'Program Week'[Week Label] ),
+			        MAX ( 'Program Week'[Program Week] ),
+			        SELECTEDVALUE ( 'As Of Week'[As-Of Week], Latest )
+			    )
+			RETURN IF ( ISBLANK ( Latest ), Picked, MIN ( Picked, Latest ) )
+		formatString: 0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: cc3cbd5c-b51f-4529-9177-606928b657df
+
+	/// Caption for the Monday view.
+	measure 'As-Of Caption' = "Flags as of the end of week " & [Selected As-Of Week] & " - uses only data up to that week"
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: cf2d00b7-13c4-4577-8681-3c1022e3665c
+
+	/// Labs/quizzes scored 0 or left blank in weeks 1..as-of week. Drives the at-risk flag.
+	measure 'Zero Or Missing To Date' =
+			VAR W = [Selected As-Of Week]
+			RETURN CALCULATE ( [Zero Or Missing], REMOVEFILTERS ( 'Program Week' ), 'Program Week'[Program Week] <= W )
+		formatString: #,0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: cfbe0ed4-1066-458b-a3a0-89003ce683da
+
+	/// Zero scores in weeks 1..as-of week.
+	measure 'Zero Scores To Date' =
+			VAR W = [Selected As-Of Week]
+			RETURN CALCULATE ( [Zero Scores], REMOVEFILTERS ( 'Program Week' ), 'Program Week'[Program Week] <= W )
+		formatString: #,0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 11021df4-1475-4628-b465-649752938280
+
+	/// Blank labs/quizzes in weeks 1..as-of week.
+	measure 'Missing Submissions To Date' =
+			VAR W = [Selected As-Of Week]
+			RETURN CALCULATE ( [Missing Submissions], REMOVEFILTERS ( 'Program Week' ), 'Program Week'[Program Week] <= W )
+		formatString: #,0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: e31eb27e-bc2b-4f01-af98-017499d76f59
+
+	/// Most recent week (up to the as-of week) with a zero or missing lab/quiz.
+	measure 'Latest Zero Or Missing Week' =
+			VAR W = [Selected As-Of Week]
+			RETURN CALCULATE ( MAX ( Assessment[Program Week] ), REMOVEFILTERS ( 'Program Week' ), 'Program Week'[Program Week] <= W, KEEPFILTERS ( Assessment[Zero Or Missing] = 1 ) )
+		formatString: 0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 5713be75-4f12-4af8-8058-1c57406926f0
+
+	/// Average lab+quiz score over weeks 1..as-of week.
+	measure 'Avg Score To Date' =
+			VAR W = [Selected As-Of Week]
+			RETURN CALCULATE ( [Avg Assessment Score], REMOVEFILTERS ( 'Program Week' ), 'Program Week'[Program Week] <= W )
+		formatString: 0.0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 6e1d0008-3435-467f-82d5-baf945b2dbcc
+
+	/// Average lab+quiz score over the as-of week and the week before.
+	measure 'Avg Score Last 2 Weeks' =
+			VAR W = [Selected As-Of Week]
+			RETURN CALCULATE ( [Avg Assessment Score], REMOVEFILTERS ( 'Program Week' ), 'Program Week'[Program Week] >= W - 1 && 'Program Week'[Program Week] <= W )
+		formatString: 0.0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 09f7700a-b44a-4a67-b8de-d653117d5577
+
+	/// Attendance rate (>30 min) over weeks 1..as-of week.
+	measure 'Attendance Rate To Date' =
+			VAR W = [Selected As-Of Week]
+			RETURN CALCULATE ( [Attendance Rate], REMOVEFILTERS ( 'Program Week' ), REMOVEFILTERS ( 'Date' ), 'Program Week'[Program Week] <= W )
+		formatString: 0.0%
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: cc9f00b0-afce-4d4a-a791-336f678a5d2a
+
+	/// Attendance rate over the as-of week and the week before.
+	measure 'Attendance Rate Last 2 Weeks' =
+			VAR W = [Selected As-Of Week]
+			RETURN CALCULATE ( [Attendance Rate], REMOVEFILTERS ( 'Program Week' ), REMOVEFILTERS ( 'Date' ), 'Program Week'[Program Week] >= W - 1 && 'Program Week'[Program Week] <= W )
+		formatString: 0.0%
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 3fe2f84e-3232-4f80-8279-dad1144eff1b
+
+	/// Participation rate over the as-of week and the week before.
+	measure 'Participation Rate Last 2 Weeks' =
+			VAR W = [Selected As-Of Week]
+			RETURN CALCULATE ( [Participation Rate], REMOVEFILTERS ( 'Program Week' ), REMOVEFILTERS ( 'Date' ), 'Program Week'[Program Week] >= W - 1 && 'Program Week'[Program Week] <= W )
+		formatString: 0.0%
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: f8b53a43-0211-404e-a7e0-98b1ccc66e92
+
+	/// 1 = call this learner. Rule: at least one lab or quiz scored 0 or not handed in, in weeks 1..as-of week. Uses only data up to the as-of week; never reads graduation status. Learner level only (blank on totals).
+	measure 'At-Risk Flag' =
+			IF (
+			    HASONEVALUE ( Learner[Learner Key] ),
+			    IF ( [Zero Or Missing To Date] >= 1, 1, 0 )
+			)
+		formatString: 0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 367f9bac-e990-46e6-bfae-6555c5b41983
+
+	/// 1 = keep an eye on (no call): 2-week average score below 30, or attended under 40% of classes in the last 2 weeks. Informational - back-testing showed these signals are too noisy to justify a call on their own.
+	measure 'Watch Flag' =
+			IF (
+			    HASONEVALUE ( Learner[Learner Key] ),
+			    VAR S = [Avg Score Last 2 Weeks]
+			    VAR A = [Attendance Rate Last 2 Weeks]
+			    RETURN IF ( ( NOT ISBLANK ( S ) && S < 30 ) || ( NOT ISBLANK ( A ) && A < 0.4 ), 1, 0 )
+			)
+		formatString: 0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: e80b3c62-0c9b-4453-bbc3-36b715694496
+
+	/// At risk (call this week) / Watch / On track, as of the selected week.
+	measure 'Risk Level' =
+			IF (
+			    HASONEVALUE ( Learner[Learner Key] ),
+			    IF ( [At-Risk Flag] = 1, "At risk", IF ( [Watch Flag] = 1, "Watch", "On track" ) )
+			)
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 98099ae5-9a96-4eb2-ab35-4caa808a36aa
+
+	/// Hex colour for conditional formatting of Risk Level.
+	measure 'Risk Colour' = SWITCH ( [Risk Level], "At risk", "#C0392B", "Watch", "#D68910", "On track", "#1E8449" )
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 202e9982-4d97-40a2-996c-eec4216777fc
+
+	/// Plain-English reason the learner is (or is not) flagged as of the selected week.
+	measure 'Risk Reason' =
+			IF (
+			    HASONEVALUE ( Learner[Learner Key] ),
+			    VAR W = [Selected As-Of Week]
+			    VAR Z = [Zero Scores To Date]
+			    VAR M = [Missing Submissions To Date]
+			    VAR LastW = [Latest Zero Or Missing Week]
+			    VAR S = [Avg Score Last 2 Weeks]
+			    VAR A = [Attendance Rate Last 2 Weeks]
+			    VAR R1 = IF ( Z > 0, Z & IF ( Z = 1, " lab/quiz scored 0", " labs/quizzes scored 0" ) )
+			    VAR R2 = IF ( M > 0, M & IF ( M = 1, " lab/quiz not handed in", " labs/quizzes not handed in" ) )
+			    VAR R12 = R1 & IF ( R1 <> "" && R2 <> "", " and " ) & R2 & IF ( Z + M > 0, " (latest: week " & LastW & ")" )
+			    VAR R3 = IF ( NOT ISBLANK ( S ) && S < 30, "average score " & FORMAT ( S, "0" ) & " over the last 2 weeks" )
+			    VAR R4 = IF ( NOT ISBLANK ( A ) && A < 0.4, "attended " & FORMAT ( A, "0%" ) & " of classes in the last 2 weeks" )
+			    VAR Parts = R12 & IF ( R3 <> "", "; " & R3 ) & IF ( R4 <> "", "; " & R4 )
+			    VAR Clean = IF ( LEFT ( Parts, 2 ) = "; ", MID ( Parts, 3, 1000 ), Parts )
+			    RETURN IF ( Clean = "", "No warning signs up to week " & W, Clean )
+			)
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 75639953-3c15-4ab1-8879-d2e334969c98
+
+	/// Learners flagged At risk as of the selected week - the Monday call list size.
+	measure 'Learners At Risk' = COUNTROWS ( FILTER ( VALUES ( Learner[Learner Key] ), [Zero Or Missing To Date] >= 1 ) ) + 0
+		formatString: #,0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 9e38d714-7537-498d-9bbc-f0449a64162b
+
+	/// Learners on Watch (not At risk) as of the selected week.
+	measure 'Learners On Watch' = COUNTROWS ( FILTER ( VALUES ( Learner[Learner Key] ), [At-Risk Flag] = 0 && [Watch Flag] = 1 ) ) + 0
+		formatString: #,0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: fbb16de9-a4e0-45e1-a178-4cddf7e783dc
+
+	/// Learners who became At risk in the selected week (not flagged the week before) - the new calls to make.
+	measure 'Newly At Risk This Week' =
+			VAR W = [Selected As-Of Week]
+			RETURN
+			    COUNTROWS (
+			        FILTER (
+			            VALUES ( Learner[Learner Key] ),
+			            VAR NowN = CALCULATE ( [Zero Or Missing], REMOVEFILTERS ( 'Program Week' ), 'Program Week'[Program Week] <= W )
+			            VAR PrevN = CALCULATE ( [Zero Or Missing], REMOVEFILTERS ( 'Program Week' ), 'Program Week'[Program Week] <= W - 1 )
+			            RETURN NowN >= 1 && NOT ( PrevN >= 1 )
+			        )
+			    ) + 0
+		formatString: #,0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: ade13399-900e-4cdb-bea5-f5737c00f39d
+
+	/// BACK-TEST ONLY: learners flagged as of the selected week who in fact did not graduate (right calls). Reads final status for evaluation; the flag itself never does.
+	measure 'Flagged Non-Graduates' =
+			COUNTROWS (
+			    FILTER (
+			        VALUES ( Learner[Learner Key] ),
+			        [Zero Or Missing To Date] >= 1
+			            && CALCULATE ( SELECTEDVALUE ( Learner[Graduation Status] ) ) = "Non-Graduate"
+			    )
+			) + 0
+		formatString: #,0
+		displayFolder: 6 Flag Back-test
+		lineageTag: 15d14dbb-f638-4572-9e00-638938fb2d12
+
+	/// BACK-TEST ONLY: learners flagged as of the selected week who went on to graduate (a trainer's afternoon spent on someone who was fine).
+	measure 'False Alarms' =
+			COUNTROWS (
+			    FILTER (
+			        VALUES ( Learner[Learner Key] ),
+			        [Zero Or Missing To Date] >= 1
+			            && CALCULATE ( SELECTEDVALUE ( Learner[Graduation Status] ) ) = "Graduate"
+			    )
+			) + 0
+		formatString: #,0
+		displayFolder: 6 Flag Back-test
+		lineageTag: 0592ead6-95c5-489a-88bc-99107b5eef13
+
+	/// BACK-TEST ONLY: non-graduates the flag had not raised by the selected week.
+	measure 'Missed Non-Graduates' = [Non-Graduates] - [Flagged Non-Graduates]
+		formatString: #,0
+		displayFolder: 6 Flag Back-test
+		lineageTag: 73aee080-0d0b-4e0b-8f1e-935c37891f4d
+
+	/// BACK-TEST ONLY: of the learners flagged, the share who did not graduate. Compare with Non-Graduation Rate (the hit rate of calling at random).
+	measure 'Flag Precision' = DIVIDE ( [Flagged Non-Graduates], [Flagged Non-Graduates] + [False Alarms] )
+		formatString: 0%
+		displayFolder: 6 Flag Back-test
+		lineageTag: 6f3d2ffa-f968-4ceb-9a39-f0195e14a8ab
+
+	/// BACK-TEST ONLY: share of all non-graduates the flag had raised by the selected week.
+	measure 'Flag Catch Rate' = DIVIDE ( [Flagged Non-Graduates], [Non-Graduates] )
+		formatString: 0%
+		displayFolder: 6 Flag Back-test
+		lineageTag: 7ab813bb-7007-44ef-8a40-cbf3dd0a0fb2
+
+	/// BACK-TEST ONLY: how many times better than random the flag's hit rate is (1.0x = no better than random).
+	measure 'Flag Lift' = DIVIDE ( [Flag Precision], [Non-Graduation Rate] )
+		formatString: 0.0"x"
+		displayFolder: 6 Flag Back-test
+		lineageTag: c34d9c16-1046-4b05-92c0-0a359385e38a
+
+	/// Number of Data Health checks raising a warning after the last refresh.
+	measure 'Data Warnings' = CALCULATE ( COUNTROWS ( 'Data Health' ), KEEPFILTERS ( 'Data Health'[Severity] = "Warning" ) ) + 0
+		formatString: #,0
+		displayFolder: 7 Data Health
+		lineageTag: eb1faf49-5f28-4b58-8bd4-a4550ec5b774
+
+	/// One-line refresh status: date, cohort and programme week of the newest class files loaded (respects cohort/track slicers), or a warning count.
+	measure 'Data Status Message' =
+			VAR LatestDate = CALCULATE ( MAX ( Engagement[Class Date] ), REMOVEFILTERS ( 'Program Week' ), REMOVEFILTERS ( 'Date' ) )
+			VAR LatestWeek = CALCULATE ( MAX ( Engagement[Program Week] ), REMOVEFILTERS ( 'Program Week' ), REMOVEFILTERS ( 'Date' ), Engagement[Class Date] = LatestDate )
+			VAR LatestCohort = CALCULATE ( MAX ( Learner[Cohort] ), REMOVEFILTERS ( 'Program Week' ), REMOVEFILTERS ( 'Date' ), Engagement[Class Date] = LatestDate )
+			RETURN
+			    IF (
+			        [Data Warnings] = 0,
+			        "Data OK: newest class files dated " & FORMAT ( LatestDate, "d mmm yyyy" ) & " (" & LatestCohort & ", week " & LatestWeek & ")",
+			        [Data Warnings] & " data warning(s) - check Data Health before acting on this week's flags"
+			    )
+		displayFolder: 7 Data Health
+		lineageTag: 8157fc8d-6f07-4f53-a460-c4b06a85408e
+
+	/// 1 = At risk, 2 = Watch, 3 = On track. Sort key for learner lists.
+	measure 'Risk Rank' = SWITCH ( [Risk Level], "At risk", 1, "Watch", 2, "On track", 3 )
+		formatString: 0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: 8652ecbd-c099-447a-b9ee-ff932d329957
+
+	/// 1 if the learner is At risk or on Watch as of the selected week - used to filter the Monday list.
+	measure 'On Call List' = IF ( HASONEVALUE ( Learner[Learner Key] ), IF ( [Risk Level] <> "On track", 1, 0 ) )
+		formatString: 0
+		displayFolder: 5 At-Risk (as of week)
+		lineageTag: b4bcc322-8325-4329-bb56-ff79c352d62f
+
+	/// Title line for the Learner Story page.
+	measure 'Learner Header' =
+			IF (
+			    HASONEVALUE ( Learner[Learner Key] ),
+			    SELECTEDVALUE ( Learner[Learner] ) & "  |  " & SELECTEDVALUE ( Learner[Track] ) & ", " & SELECTEDVALUE ( Learner[Cohort] ) & "  |  " & SELECTEDVALUE ( Learner[Email] ),
+			    "Right-click a learner on any page > Drill through > Learner Story"
+			)
+		displayFolder: 8 Report Labels
+		lineageTag: 319cda13-761e-4ebe-8119-999ca37a2e97
+
+	/// Outcome line for the Learner Story page, explicitly labelled as hindsight.
+	measure 'Learner Outcome Label' = IF ( HASONEVALUE ( Learner[Learner Key] ), "Final outcome (hindsight, not used by the flag): " & SELECTEDVALUE ( Learner[Outcome] ) )
+		displayFolder: 8 Report Labels
+		lineageTag: 2acd3ac9-ed55-4ec7-a106-f93c56a91857
+
+	/// One-sentence back-test result for the selected as-of week.
+	measure 'Back-test Summary' =
+			VAR W = [Selected As-Of Week]
+			RETURN
+			    "As of week " & W & ": " & [Learners At Risk] & " flagged, " & [Flagged Non-Graduates] & " did not graduate (" & FORMAT ( [Flag Precision], "0%" ) & " hit rate vs " & FORMAT ( [Non-Graduation Rate], "0%" ) & " if calling at random), " & [Missed Non-Graduates] & " non-graduates not yet flagged."
+		displayFolder: 6 Flag Back-test
+		lineageTag: 3597264c-ecd7-4c10-b422-d97fa928fb19
+
+	column Placeholder
+		isHidden
+		lineageTag: 2931ac60-0152-4dee-b103-1402e33cb14a
+		isNameInferred
+		sourceColumn: [Placeholder]
+
+	partition 'Key Measures' = calculated
+		mode: import
+		source = ROW("Placeholder", BLANK())
+

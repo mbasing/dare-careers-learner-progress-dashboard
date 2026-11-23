@@ -1,0 +1,28 @@
+/// Dare Careers learner progress model. Folder-driven (RootFolder parameter): each intake folder holds one folder per track, each with Zoom Attendance, Participation, Labs & Quizzes and Status feeds. Star schema: Learner, Date, Program Week dimensions; Engagement (learner x class day) and Assessment (learner x week x type) facts; disconnected As Of Week selector for the at-risk flag; Data Health refresh checks.
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-GH
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
+
+annotation PBI_QueryOrder = ["Learner","Engagement","Assessment","Date","Program Week","Data Health","RootFolder","SourceFiles","ZoomRaw","ZoomDaily","ParticipationRaw","NameMap","ParticipationMatched","StatusRaw","AssessmentRaw","CohortInfo","ClassDays","LearnerBase"]
+
+ref table Learner
+ref table Engagement
+ref table Assessment
+ref table Date
+ref table 'Program Week'
+ref table 'Data Health'
+ref table 'Key Measures'
+ref table 'As Of Week'
+
+ref cultureInfo en-US
+

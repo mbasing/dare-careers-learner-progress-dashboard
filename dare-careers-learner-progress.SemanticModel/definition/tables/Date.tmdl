@@ -1,0 +1,127 @@
+/// Calendar dimension covering whole months around the class dates loaded. Rebuilds itself on refresh.
+table Date
+	lineageTag: 706a502c-370e-424a-81e6-4a6f8b450d10
+	dataCategory: Time
+
+	/// Calendar date.
+	column Date
+		dataType: dateTime
+		isUnique
+		isKey
+		formatString: dd mmm yyyy
+		lineageTag: d7771d80-0cb4-4fb9-868d-1abd81098562
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Calendar year.
+	column Year
+		dataType: int64
+		lineageTag: 369c3644-dbe2-4d7b-8c41-67d862325c3f
+		summarizeBy: none
+		sourceColumn: Year
+
+	/// Month 1-12 (sort key).
+	column 'Month Number'
+		dataType: int64
+		isHidden
+		lineageTag: ae7369ea-4279-4798-a8e1-e209be9c1d53
+		summarizeBy: none
+		sourceColumn: Month Number
+
+	/// Month short name.
+	column Month
+		dataType: string
+		lineageTag: f95a20df-ff3e-463a-857c-4e50d2175c77
+		sourceColumn: Month
+		sortByColumn: 'Month Number'
+
+	/// Month and year, e.g. Aug 2024.
+	column 'Year Month'
+		dataType: string
+		lineageTag: cf7becb0-41fc-4d3b-9b9c-a9dfb5d3260b
+		sourceColumn: Year Month
+		sortByColumn: 'Year Month Number'
+
+	/// yyyymm sort key.
+	column 'Year Month Number'
+		dataType: int64
+		isHidden
+		lineageTag: 4a62ab48-2520-4b03-aa21-842f80e78392
+		summarizeBy: none
+		sourceColumn: Year Month Number
+
+	/// Mon..Sun.
+	column 'Day of Week'
+		dataType: string
+		lineageTag: 3f87b08a-4e20-4f20-bd34-558917f0befe
+		sourceColumn: Day of Week
+		sortByColumn: 'Day of Week Number'
+
+	/// 1 = Monday.
+	column 'Day of Week Number'
+		dataType: int64
+		isHidden
+		lineageTag: c820744d-60e8-4484-9836-c01defd91f34
+		summarizeBy: none
+		sourceColumn: Day of Week Number
+
+	/// Monday of the calendar week.
+	column 'Week Starting'
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 11a2a64c-885d-44d5-92ee-17a3cf224bfa
+		summarizeBy: none
+		sourceColumn: Week Starting
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = Automatic
+
+	/// TRUE if any loaded Zoom file is dated this day.
+	column 'Is Class Day'
+		dataType: boolean
+		lineageTag: 71acab33-4bc8-4a10-9d9b-4dc912e91129
+		sourceColumn: Is Class Day
+
+	/// Drill-down: Year > Month > Date.
+	hierarchy Calendar
+		lineageTag: 2c6462d9-a4b6-475a-901a-0b651d1c7b29
+
+		level Year
+			lineageTag: 79a66c36-03bc-4975-b6b2-5edb26b22ae4
+			column: Year
+
+		level Month
+			lineageTag: 44018ce9-ce45-4d95-b4cb-1317ecfb049f
+			column: 'Year Month'
+
+		level Date
+			lineageTag: 1af52faf-452e-4544-9f6f-17fd12ecabb9
+			column: Date
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    ClassDates = List.Buffer(List.Distinct(ClassDays[ClassDate])),
+				    StartDate = if List.IsEmpty(ClassDates) then #date(Date.Year(DateTime.LocalNow()), 1, 1) else Date.StartOfMonth(List.Min(ClassDates)),
+				    EndDate = if List.IsEmpty(ClassDates) then Date.EndOfMonth(Date.From(DateTime.LocalNow())) else Date.EndOfMonth(List.Max(ClassDates)),
+				    Dates = List.Dates(StartDate, Duration.Days(EndDate - StartDate) + 1, #duration(1, 0, 0, 0)),
+				    T = Table.FromList(Dates, Splitter.SplitByNothing(), {"Date"}),
+				    Typed = Table.TransformColumnTypes(T, {{"Date", type date}}),
+				    Y = Table.AddColumn(Typed, "Year", each Date.Year([Date]), Int64.Type),
+				    MN = Table.AddColumn(Y, "Month Number", each Date.Month([Date]), Int64.Type),
+				    M = Table.AddColumn(MN, "Month", each Date.ToText([Date], [Format = "MMM", Culture = "en-US"]), type text),
+				    YM = Table.AddColumn(M, "Year Month", each Date.ToText([Date], [Format = "MMM yyyy", Culture = "en-US"]), type text),
+				    YMN = Table.AddColumn(YM, "Year Month Number", each Date.Year([Date]) * 100 + Date.Month([Date]), Int64.Type),
+				    DOW = Table.AddColumn(YMN, "Day of Week", each Date.ToText([Date], [Format = "ddd", Culture = "en-US"]), type text),
+				    DOWN = Table.AddColumn(DOW, "Day of Week Number", each Date.DayOfWeek([Date], Day.Monday) + 1, Int64.Type),
+				    WS = Table.AddColumn(DOWN, "Week Starting", each Date.StartOfWeek([Date], Day.Monday), type date),
+				    ICD = Table.AddColumn(WS, "Is Class Day", each List.Contains(ClassDates, [Date]), type logical)
+				in
+				    ICD
+

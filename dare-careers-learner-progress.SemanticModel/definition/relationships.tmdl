@@ -1,0 +1,20 @@
+relationship Engagement_Learner
+	fromColumn: Engagement.'Learner Key'
+	toColumn: Learner.'Learner Key'
+
+relationship Assessment_Learner
+	fromColumn: Assessment.'Learner Key'
+	toColumn: Learner.'Learner Key'
+
+relationship Engagement_Date
+	fromColumn: Engagement.'Class Date'
+	toColumn: Date.Date
+
+relationship Engagement_ProgramWeek
+	fromColumn: Engagement.'Program Week'
+	toColumn: 'Program Week'.'Program Week'
+
+relationship Assessment_ProgramWeek
+	fromColumn: Assessment.'Program Week'
+	toColumn: 'Program Week'.'Program Week'
+

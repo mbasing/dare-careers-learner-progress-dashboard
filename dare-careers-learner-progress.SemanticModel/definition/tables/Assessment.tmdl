@@ -1,0 +1,77 @@
+/// Fact: one row per learner x programme week x assessment type (Lab / Quiz), for weeks whose Zoom files have arrived. Score 0 is kept as a real value; a blank is a missing submission.
+table Assessment
+	lineageTag: e3ab2e92-68f2-4b9a-b18d-5aae11ebf350
+
+	/// Foreign key to Learner.
+	column 'Learner Key'
+		dataType: string
+		isHidden
+		lineageTag: cfeb07e2-bf96-451c-afc2-eb87bc2c1370
+		sourceColumn: Learner Key
+
+	/// Programme week the lab/quiz belongs to. Foreign key to Program Week.
+	column 'Program Week'
+		dataType: int64
+		isHidden
+		lineageTag: 5995e87b-2ca1-484d-9ea8-514fd99f76d9
+		summarizeBy: none
+		sourceColumn: Program Week
+
+	/// Lab or Quiz.
+	column 'Assessment Type'
+		dataType: string
+		lineageTag: 069b2721-9fa0-4d8d-998e-a4a2ff383deb
+		sourceColumn: Assessment Type
+
+	/// Score out of 100. Blank = no submission recorded.
+	column Score
+		dataType: double
+		isHidden
+		formatString: 0
+		lineageTag: c993dfb8-7cf2-40fb-91da-07270bd45fe5
+		summarizeBy: none
+		sourceColumn: Score
+
+	/// 1 if a score is recorded.
+	column Submitted
+		dataType: int64
+		isHidden
+		lineageTag: 07a637c4-75ef-4b9b-9257-e4f613df2737
+		summarizeBy: none
+		sourceColumn: Submitted
+
+	/// 1 if the recorded score is exactly 0.
+	column 'Is Zero'
+		dataType: int64
+		isHidden
+		lineageTag: be410edf-03da-4616-9d66-478da508f4ab
+		summarizeBy: none
+		sourceColumn: Is Zero
+
+	/// 1 if the score is 0 or blank - the primary at-risk signal (no real work handed in).
+	column 'Zero Or Missing'
+		dataType: int64
+		isHidden
+		lineageTag: 0b517ead-2627-466f-86ad-89d0a58ff623
+		summarizeBy: none
+		sourceColumn: Zero Or Missing
+
+	partition Assessment = m
+		mode: import
+		source =
+				let
+				    LastWeek = Table.Group(ClassDays, {"Intake", "Track"}, {{"LastWeek", each List.Max([ProgramWeek]), Int64.Type}}),
+				    Deduped = Table.Distinct(AssessmentRaw, {"Intake", "Track", "Email", "AssessmentType", "ProgramWeek"}),
+				    J = Table.NestedJoin(Deduped, {"Intake", "Track"}, LastWeek, {"Intake", "Track"}, "W", JoinKind.Inner),
+				    E = Table.ExpandTableColumn(J, "W", {"LastWeek"}),
+				    Arrived = Table.SelectRows(E, each [ProgramWeek] <> null and [ProgramWeek] >= 1 and [ProgramWeek] <= [LastWeek]),
+				    WithKey = Table.AddColumn(Arrived, "Learner Key", each [Intake] & "|" & [Track] & "|" & [Email], type text),
+				    WithSubmitted = Table.AddColumn(WithKey, "Submitted", each if [Score] = null then 0 else 1, Int64.Type),
+				    WithZero = Table.AddColumn(WithSubmitted, "Is Zero", each if [Score] = null then 0 else if [Score] = 0 then 1 else 0, Int64.Type),
+				    WithZM = Table.AddColumn(WithZero, "Zero Or Missing", each if [Score] = null then 1 else if [Score] = 0 then 1 else 0, Int64.Type),
+				    Selected = Table.SelectColumns(WithZM, {"Learner Key", "ProgramWeek", "AssessmentType", "Score", "Submitted", "Is Zero", "Zero Or Missing"}),
+				    Renamed = Table.RenameColumns(Selected, {{"ProgramWeek", "Program Week"}, {"AssessmentType", "Assessment Type"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Learner Key", type text}, {"Program Week", Int64.Type}, {"Assessment Type", type text}, {"Score", type number}, {"Submitted", Int64.Type}, {"Is Zero", Int64.Type}, {"Zero Or Missing", Int64.Type}})
+				in
+				    Typed
+

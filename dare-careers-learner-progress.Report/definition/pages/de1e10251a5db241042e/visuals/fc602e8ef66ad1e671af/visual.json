@@ -1,0 +1,223 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "fc602e8ef66ad1e671af",
+  "position": {
+    "x": 24,
+    "y": 748,
+    "z": 23000,
+    "height": 308,
+    "width": 1872,
+    "tabOrder": 23000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "HierarchyLevel": {
+                  "Expression": {
+                    "Hierarchy": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Learner"
+                        }
+                      },
+                      "Hierarchy": "Cohort Hierarchy"
+                    }
+                  },
+                  "Level": "Cohort"
+                }
+              },
+              "queryRef": "Learner.Cohort Hierarchy.Cohort",
+              "nativeQueryRef": "Cohort",
+              "active": true
+            },
+            {
+              "field": {
+                "HierarchyLevel": {
+                  "Expression": {
+                    "Hierarchy": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Learner"
+                        }
+                      },
+                      "Hierarchy": "Cohort Hierarchy"
+                    }
+                  },
+                  "Level": "Track"
+                }
+              },
+              "queryRef": "Learner.Cohort Hierarchy.Track",
+              "nativeQueryRef": "Track",
+              "active": false
+            },
+            {
+              "field": {
+                "HierarchyLevel": {
+                  "Expression": {
+                    "Hierarchy": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Learner"
+                        }
+                      },
+                      "Hierarchy": "Cohort Hierarchy"
+                    }
+                  },
+                  "Level": "Learner"
+                }
+              },
+              "queryRef": "Learner.Cohort Hierarchy.Learner",
+              "nativeQueryRef": "Learner",
+              "active": false
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Total Learners"
+                }
+              },
+              "queryRef": "Key Measures.Total Learners",
+              "nativeQueryRef": "Total Learners",
+              "displayName": "Learners"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Graduation Rate"
+                }
+              },
+              "queryRef": "Key Measures.Graduation Rate",
+              "nativeQueryRef": "Graduation Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Certification Rate"
+                }
+              },
+              "queryRef": "Key Measures.Certification Rate",
+              "nativeQueryRef": "Certification Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Attendance Rate"
+                }
+              },
+              "queryRef": "Key Measures.Attendance Rate",
+              "nativeQueryRef": "Attendance Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Participation Rate"
+                }
+              },
+              "queryRef": "Key Measures.Participation Rate",
+              "nativeQueryRef": "Participation Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Avg Lab Score"
+                }
+              },
+              "queryRef": "Key Measures.Avg Lab Score",
+              "nativeQueryRef": "Avg Lab Score"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Avg Quiz Score"
+                }
+              },
+              "queryRef": "Key Measures.Avg Quiz Score",
+              "nativeQueryRef": "Avg Quiz Score"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Zero Scores"
+                }
+              },
+              "queryRef": "Key Measures.Zero Scores",
+              "nativeQueryRef": "Zero Scores"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Drill down: cohort > track > learner (use the arrows at the top of this visual)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}
