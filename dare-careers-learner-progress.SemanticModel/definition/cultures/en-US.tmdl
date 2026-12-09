@@ -66,7 +66,7 @@ cultureInfo en-US
 			          }
 			        },
 			        {
-			          "Flagged": {
+			          "Flagged (as of week)": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -109,16 +109,6 @@ cultureInfo en-US
 			      "Terms": [
 			        {
 			          "Newly at risk this week": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
-			          }
-			        },
-			        {
-			          "New this week": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -633,7 +623,7 @@ cultureInfo en-US
 			          }
 			        },
 			        {
-			          "Hit rate": {
+			          "Hit rate (flagged who did not graduate)": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -654,17 +644,7 @@ cultureInfo en-US
 			      "State": "Generated",
 			      "Terms": [
 			        {
-			          "Share of non-graduates caught": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
-			          }
-			        },
-			        {
-			          "Caught so far": {
+			          "Non-graduates caught so far": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -686,16 +666,6 @@ cultureInfo en-US
 			      "Terms": [
 			        {
 			          "Right calls (did not graduate)": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
-			          }
-			        },
-			        {
-			          "Right calls": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -734,19 +704,7 @@ cultureInfo en-US
 			          "ConceptualProperty": "Missed Non-Graduates"
 			        }
 			      },
-			      "State": "Generated",
-			      "Terms": [
-			        {
-			          "Non-graduates not yet flagged": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
-			          }
-			        }
-			      ]
+			      "State": "Generated"
 			    },
 			    "key_measures.flag_lift": {
 			      "Definition": {
@@ -758,7 +716,7 @@ cultureInfo en-US
 			      "State": "Generated",
 			      "Terms": [
 			        {
-			          "Times better than random": {
+			          "Times better than calling at random": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -827,19 +785,7 @@ cultureInfo en-US
 			          "ConceptualProperty": "As-Of Week Label"
 			        }
 			      },
-			      "State": "Generated",
-			      "Terms": [
-			        {
-			          "Week": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
-			          }
-			        }
-			      ]
+			      "State": "Generated"
 			    },
 			    "key_measures.compare_graduation_rate": {
 			      "Definition": {
@@ -999,6 +945,27 @@ cultureInfo en-US
 			      "Terms": [
 			        {
 			          "Risk status (latest week)": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "key_measures.data_notes": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Key Measures",
+			          "ConceptualProperty": "Data Notes"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Notes (info, nothing to fix)": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",

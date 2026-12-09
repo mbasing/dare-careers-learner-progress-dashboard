@@ -631,12 +631,6 @@ table 'Key Measures'
 		displayFolder: 8 Learner Detail
 		lineageTag: 6280bb72-f117-425a-81a8-451dbd28554b
 
-	column Placeholder
-		isHidden
-		lineageTag: 2931ac60-0152-4dee-b103-1402e33cb14a
-		isNameInferred
-		sourceColumn: [Placeholder]
-
 	/// Info rows from the last refresh: expected or explanatory, nothing to fix.
 	measure 'Data Notes' = CALCULATE ( COUNTROWS ( 'Data Health' ), KEEPFILTERS ( 'Data Health'[Severity] = "Info" ) ) + 0
 		formatString: #,0
@@ -652,6 +646,12 @@ table 'Key Measures'
 	measure 'Severity Colour' = SWITCH ( SELECTEDVALUE ( 'Data Health'[Severity] ), "Warning", "#C0392B", "Info", "#5D6D7E", "#1E8449" )
 		displayFolder: 7 Data Health
 		lineageTag: d50d094c-5a80-412d-b993-20b9ad74e1df
+
+	column Placeholder
+		isHidden
+		lineageTag: 2931ac60-0152-4dee-b103-1402e33cb14a
+		isNameInferred
+		sourceColumn: [Placeholder]
 
 	partition 'Key Measures' = calculated
 		mode: import
