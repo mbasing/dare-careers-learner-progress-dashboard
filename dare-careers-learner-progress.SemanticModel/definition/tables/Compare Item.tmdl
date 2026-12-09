@@ -1,0 +1,28 @@
+/// Bars on the Compare page (disconnected): every cohort, track and learner name, tagged with its level. The 'Compare ...' measures show only the rows at the level being compared.
+table 'Compare Item'
+	lineageTag: 2a076208-a6ca-46d3-a61e-58f49f0be7b0
+
+	/// Cohort, Track or Learner.
+	column Level
+		isHidden
+		lineageTag: cc2ecf6d-4ab6-4581-a9b2-693ea5e28301
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Level]
+
+	/// The cohort, track or learner being compared.
+	column Item
+		lineageTag: eabf6f83-7d68-4090-85d5-a27fac2fdd34
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Item]
+
+	partition 'Compare Item' = calculated
+		mode: import
+		source =
+				UNION (
+				    SELECTCOLUMNS ( DISTINCT ( Learner[Cohort] ), "Level", "Cohort", "Item", Learner[Cohort] ),
+				    SELECTCOLUMNS ( DISTINCT ( Learner[Track] ), "Level", "Track", "Item", Learner[Track] ),
+				    SELECTCOLUMNS ( DISTINCT ( Learner[Learner] ), "Level", "Learner", "Item", Learner[Learner] )
+				)
+

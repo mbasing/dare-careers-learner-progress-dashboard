@@ -117,20 +117,6 @@
               "queryRef": "Key Measures.Attendance Rate Last 2 Weeks",
               "nativeQueryRef": "Attendance Rate Last 2 Weeks",
               "displayName": "Attendance (2 wks)"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Learner"
-                    }
-                  },
-                  "Property": "Email"
-                }
-              },
-              "queryRef": "Learner.Email",
-              "nativeQueryRef": "Email"
             }
           ]
         }
@@ -201,7 +187,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Call list: At risk first, then Watch. Right-click a learner > Drill through > Learner Story'"
+                  "Value": "'Call list: At risk first, then Watch. For one person's full picture, open Learner Detail and click their name'"
                 }
               }
             }

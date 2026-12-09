@@ -19,23 +19,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "Weekly refresh",
+                    "value": "What to do",
                     "textStyle": {
                       "fontSize": "14pt",
                       "fontWeight": "bold",
-                      "color": "#1F3864",
-                      "fontFamily": "Segoe UI"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "1. Copy the new week's Zoom files into a new 'Week N' folder, and save the updated participation, labs & quizzes and status workbooks over the old ones.",
-                    "textStyle": {
-                      "fontSize": "11pt",
-                      "fontWeight": "normal",
                       "color": "#1F2933",
                       "fontFamily": "Segoe UI"
                     }
@@ -45,20 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "2. Open this report and click Home > Refresh.",
-                    "textStyle": {
-                      "fontSize": "11pt",
-                      "fontWeight": "normal",
-                      "color": "#1F2933",
-                      "fontFamily": "Segoe UI"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "3. Check this page: the status line shows the new week and there are no warnings.",
+                    "value": "1. Weekly refresh: add the new 'Week N' Zoom folder, save the updated workbooks, then Home > Refresh.",
                     "textStyle": {
                       "fontSize": "11pt",
                       "fontWeight": "normal",
@@ -73,9 +47,9 @@
                   {
                     "value": "",
                     "textStyle": {
-                      "fontSize": "6pt",
+                      "fontSize": "11pt",
                       "fontWeight": "normal",
-                      "color": "#5D6D7E",
+                      "color": "#1F2933",
                       "fontFamily": "Segoe UI"
                     }
                   }
@@ -84,20 +58,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "New intake",
-                    "textStyle": {
-                      "fontSize": "12pt",
-                      "fontWeight": "bold",
-                      "color": "#1F3864",
-                      "fontFamily": "Segoe UI"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "Put its folder next to the existing intake folder, with the same layout inside. It appears in the Cohort slicer automatically.",
+                    "value": "2. New intake: put its folder next to the existing one. It appears in the Cohort filters by itself.",
                     "textStyle": {
                       "fontSize": "11pt",
                       "fontWeight": "normal",
@@ -112,9 +73,9 @@
                   {
                     "value": "",
                     "textStyle": {
-                      "fontSize": "6pt",
+                      "fontSize": "11pt",
                       "fontWeight": "normal",
-                      "color": "#5D6D7E",
+                      "color": "#1F2933",
                       "fontFamily": "Segoe UI"
                     }
                   }
@@ -123,20 +84,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Files moved",
-                    "textStyle": {
-                      "fontSize": "12pt",
-                      "fontWeight": "bold",
-                      "color": "#1F3864",
-                      "fontFamily": "Segoe UI"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "Home > Transform data > Edit parameters > RootFolder: set it to the folder that contains the intake folders.",
+                    "value": "3. Files moved: Home > Transform data > Edit parameters > RootFolder.",
                     "textStyle": {
                       "fontSize": "11pt",
                       "fontWeight": "normal",
@@ -151,9 +99,9 @@
                   {
                     "value": "",
                     "textStyle": {
-                      "fontSize": "6pt",
+                      "fontSize": "11pt",
                       "fontWeight": "normal",
-                      "color": "#5D6D7E",
+                      "color": "#1F2933",
                       "fontFamily": "Segoe UI"
                     }
                   }
@@ -162,50 +110,11 @@
               {
                 "textRuns": [
                   {
-                    "value": "Common warnings",
+                    "value": "4. A warning: the Item column names the file, learner or date to fix. Fix it at the source and refresh.",
                     "textStyle": {
-                      "fontSize": "12pt",
-                      "fontWeight": "bold",
-                      "color": "#1F3864",
-                      "fontFamily": "Segoe UI"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "Participation name not matched: a name spelled differently from Zoom.",
-                    "textStyle": {
-                      "fontSize": "10pt",
+                      "fontSize": "11pt",
                       "fontWeight": "normal",
-                      "color": "#5D6D7E",
-                      "fontFamily": "Segoe UI"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "Class day with no participation record: the participation sheet was not updated.",
-                    "textStyle": {
-                      "fontSize": "10pt",
-                      "fontWeight": "normal",
-                      "color": "#5D6D7E",
-                      "fontFamily": "Segoe UI"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "Week folder disagrees with file date: a file was saved in the wrong week folder (the date in the file name is used).",
-                    "textStyle": {
-                      "fontSize": "10pt",
-                      "fontWeight": "normal",
-                      "color": "#5D6D7E",
+                      "color": "#1F2933",
                       "fontFamily": "Segoe UI"
                     }
                   }

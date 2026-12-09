@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "b7fcd32f82b2e1f1ec5a",
   "position": {
     "x": 0,
     "y": 0,
-    "z": 1000,
-    "width": 1920,
+    "z": 13000,
     "height": 84,
-    "tabOrder": 1000
+    "width": 1920,
+    "tabOrder": 13000
   },
   "visual": {
     "visualType": "textbox",
@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Every learner with engagement, scores and their flag as of the selected week. Right-click a row > Drill through > Learner Story.",
+                    "value": "Everyone at a glance. Click a name on the left (or search for one) and every figure switches to that person; click it again to go back to everyone.",
                     "textStyle": {
                       "fontSize": "11pt",
                       "fontWeight": "normal",

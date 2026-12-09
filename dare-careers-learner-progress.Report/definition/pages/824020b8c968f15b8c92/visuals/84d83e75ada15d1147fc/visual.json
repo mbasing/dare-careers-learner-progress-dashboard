@@ -3,9 +3,9 @@
   "name": "84d83e75ada15d1147fc",
   "position": {
     "x": 24,
-    "y": 788,
+    "y": 728,
     "z": 9000,
-    "height": 268,
+    "height": 328,
     "width": 1872,
     "tabOrder": 9000
   },
@@ -20,14 +20,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Program Week"
+                      "Entity": "Learner"
                     }
                   },
-                  "Property": "Week Label"
+                  "Property": "Track"
                 }
               },
-              "queryRef": "Program Week.Week Label",
-              "nativeQueryRef": "Week Label",
+              "queryRef": "Learner.Track",
+              "nativeQueryRef": "Track",
               "active": true
             }
           ]
@@ -39,14 +39,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Learner"
+                      "Entity": "Program Week"
                     }
                   },
-                  "Property": "Track"
+                  "Property": "Week Label"
                 }
               },
-              "queryRef": "Learner.Track",
-              "nativeQueryRef": "Track",
+              "queryRef": "Program Week.Week Label",
+              "nativeQueryRef": "Week Label",
               "active": true
             }
           ]
@@ -127,7 +127,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Track by week detail'"
+                  "Value": "'Week by track detail (pick weeks with the Weeks filter above)'"
                 }
               }
             }

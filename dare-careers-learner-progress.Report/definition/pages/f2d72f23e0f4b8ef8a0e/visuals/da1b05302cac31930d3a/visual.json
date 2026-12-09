@@ -3,9 +3,9 @@
   "name": "da1b05302cac31930d3a",
   "position": {
     "x": 24,
-    "y": 176,
+    "y": 304,
     "z": 8000,
-    "height": 880,
+    "height": 752,
     "width": 1240,
     "tabOrder": 8000
   },
@@ -15,20 +15,6 @@
       "queryState": {
         "Values": {
           "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Data Health"
-                    }
-                  },
-                  "Property": "Cohort"
-                }
-              },
-              "queryRef": "Data Health.Cohort",
-              "nativeQueryRef": "Cohort"
-            },
             {
               "field": {
                 "Column": {
@@ -148,7 +134,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Refresh checks (warnings first)'"
+                  "Value": "'What needs attention (OK checks hidden; warnings first)'"
                 }
               }
             }
@@ -156,6 +142,101 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "values": [
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Key Measures"
+                        }
+                      },
+                      "Property": "Severity Colour"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "Data Health.Severity"
+          }
+        }
+      ]
+    }
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "dhNotOK",
+        "type": "Categorical",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Data Health"
+              }
+            },
+            "Property": "Severity"
+          }
+        },
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "d",
+              "Entity": "Data Health",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "Not": {
+                  "Expression": {
+                    "In": {
+                      "Expressions": [
+                        {
+                          "Column": {
+                            "Expression": {
+                              "SourceRef": {
+                                "Source": "d"
+                              }
+                            },
+                            "Property": "Severity"
+                          }
+                        }
+                      ],
+                      "Values": [
+                        [
+                          {
+                            "Literal": {
+                              "Value": "'OK'"
+                            }
+                          }
+                        ]
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
   }
 }

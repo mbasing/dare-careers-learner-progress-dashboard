@@ -5,7 +5,7 @@
     "x": 24,
     "y": 304,
     "z": 13000,
-    "width": 254,
+    "width": 299,
     "height": 112,
     "tabOrder": 13000
   },
@@ -42,6 +42,17 @@
               "expr": {
                 "Literal": {
                   "Value": "26D"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#7D3C98'"
+                    }
+                  }
                 }
               }
             }

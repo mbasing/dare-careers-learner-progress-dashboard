@@ -457,21 +457,6 @@ table 'Key Measures'
 		displayFolder: 5 At-Risk (as of week)
 		lineageTag: b4bcc322-8325-4329-bb56-ff79c352d62f
 
-	/// Title line for the Learner Story page.
-	measure 'Learner Header' =
-			IF (
-			    HASONEVALUE ( Learner[Learner Key] ),
-			    SELECTEDVALUE ( Learner[Learner] ) & "  |  " & SELECTEDVALUE ( Learner[Track] ) & ", " & SELECTEDVALUE ( Learner[Cohort] ) & "  |  " & SELECTEDVALUE ( Learner[Email] ),
-			    "Right-click a learner on any page > Drill through > Learner Story"
-			)
-		displayFolder: 8 Report Labels
-		lineageTag: 319cda13-761e-4ebe-8119-999ca37a2e97
-
-	/// Outcome line for the Learner Story page, explicitly labelled as hindsight.
-	measure 'Learner Outcome Label' = IF ( HASONEVALUE ( Learner[Learner Key] ), "Final outcome (hindsight, not used by the flag): " & SELECTEDVALUE ( Learner[Outcome] ) )
-		displayFolder: 8 Report Labels
-		lineageTag: 2acd3ac9-ed55-4ec7-a106-f93c56a91857
-
 	/// One-sentence back-test result for the selected as-of week.
 	measure 'Back-test Summary' =
 			VAR W = [Selected As-Of Week]
@@ -480,11 +465,193 @@ table 'Key Measures'
 		displayFolder: 6 Flag Back-test
 		lineageTag: 3597264c-ecd7-4c10-b422-d97fa928fb19
 
+	/// Attendance Rate for comparison A (respects the week on the chart axis).
+	/// Participation Rate for comparison A (respects the week on the chart axis).
+	/// Avg Lab Score for comparison A (respects the week on the chart axis).
+	/// Avg Quiz Score for comparison A (respects the week on the chart axis).
+	/// Plain-language summary of comparison A's selection.
+	/// Attendance Rate for comparison B (respects the week on the chart axis).
+	/// Participation Rate for comparison B (respects the week on the chart axis).
+	/// Avg Lab Score for comparison B (respects the week on the chart axis).
+	/// Avg Quiz Score for comparison B (respects the week on the chart axis).
+	/// Plain-language summary of comparison B's selection.
+	/// What the Compare page compares: learners if any are picked, else tracks if any are picked, else cohorts (tracks when only one cohort is in view).
+	measure 'Compare Level' =
+			IF ( ISFILTERED ( Learner[Learner] ), "Learner",
+			    IF ( ISFILTERED ( Learner[Track] ), "Track",
+			        IF ( DISTINCTCOUNT ( Learner[Cohort] ) > 1, "Cohort", "Track" ) ) )
+		displayFolder: 9 Compare
+		lineageTag: bcfb41a7-c5b9-4947-a61b-2eb83cd36324
+
+	/// Graduation Rate for each cohort, track or learner on the Compare page (only the level being compared shows).
+	measure 'Compare Graduation Rate' =
+			VAR Lvl = [Compare Level]
+			VAR It = SELECTEDVALUE ( 'Compare Item'[Item] )
+			RETURN
+			    IF ( SELECTEDVALUE ( 'Compare Item'[Level] ) = Lvl,
+			        SWITCH ( Lvl,
+			            "Learner", IF ( It IN VALUES ( Learner[Learner] ), CALCULATE ( [Graduation Rate], KEEPFILTERS ( Learner[Learner] = It ) ) ),
+			            "Track", IF ( It IN VALUES ( Learner[Track] ), CALCULATE ( [Graduation Rate], KEEPFILTERS ( Learner[Track] = It ) ) ),
+			            "Cohort", IF ( It IN VALUES ( Learner[Cohort] ), CALCULATE ( [Graduation Rate], KEEPFILTERS ( Learner[Cohort] = It ) ) ) ) )
+		formatString: 0.0%
+		displayFolder: 9 Compare
+		lineageTag: f2d6550e-5a3b-42c2-af3c-1093d2a8cab6
+
+	/// Certification Rate for each cohort, track or learner on the Compare page (only the level being compared shows).
+	measure 'Compare Certification Rate' =
+			VAR Lvl = [Compare Level]
+			VAR It = SELECTEDVALUE ( 'Compare Item'[Item] )
+			RETURN
+			    IF ( SELECTEDVALUE ( 'Compare Item'[Level] ) = Lvl,
+			        SWITCH ( Lvl,
+			            "Learner", IF ( It IN VALUES ( Learner[Learner] ), CALCULATE ( [Certification Rate], KEEPFILTERS ( Learner[Learner] = It ) ) ),
+			            "Track", IF ( It IN VALUES ( Learner[Track] ), CALCULATE ( [Certification Rate], KEEPFILTERS ( Learner[Track] = It ) ) ),
+			            "Cohort", IF ( It IN VALUES ( Learner[Cohort] ), CALCULATE ( [Certification Rate], KEEPFILTERS ( Learner[Cohort] = It ) ) ) ) )
+		formatString: 0.0%
+		displayFolder: 9 Compare
+		lineageTag: efe03e8b-2b15-4f10-a1f9-06e0449169c6
+
+	/// Attendance Rate for each cohort, track or learner on the Compare page (only the level being compared shows).
+	measure 'Compare Attendance Rate' =
+			VAR Lvl = [Compare Level]
+			VAR It = SELECTEDVALUE ( 'Compare Item'[Item] )
+			RETURN
+			    IF ( SELECTEDVALUE ( 'Compare Item'[Level] ) = Lvl,
+			        SWITCH ( Lvl,
+			            "Learner", IF ( It IN VALUES ( Learner[Learner] ), CALCULATE ( [Attendance Rate], KEEPFILTERS ( Learner[Learner] = It ) ) ),
+			            "Track", IF ( It IN VALUES ( Learner[Track] ), CALCULATE ( [Attendance Rate], KEEPFILTERS ( Learner[Track] = It ) ) ),
+			            "Cohort", IF ( It IN VALUES ( Learner[Cohort] ), CALCULATE ( [Attendance Rate], KEEPFILTERS ( Learner[Cohort] = It ) ) ) ) )
+		formatString: 0.0%
+		displayFolder: 9 Compare
+		lineageTag: c04d1579-d152-408d-b670-b732bdab0ac0
+
+	/// Participation Rate for each cohort, track or learner on the Compare page (only the level being compared shows).
+	measure 'Compare Participation Rate' =
+			VAR Lvl = [Compare Level]
+			VAR It = SELECTEDVALUE ( 'Compare Item'[Item] )
+			RETURN
+			    IF ( SELECTEDVALUE ( 'Compare Item'[Level] ) = Lvl,
+			        SWITCH ( Lvl,
+			            "Learner", IF ( It IN VALUES ( Learner[Learner] ), CALCULATE ( [Participation Rate], KEEPFILTERS ( Learner[Learner] = It ) ) ),
+			            "Track", IF ( It IN VALUES ( Learner[Track] ), CALCULATE ( [Participation Rate], KEEPFILTERS ( Learner[Track] = It ) ) ),
+			            "Cohort", IF ( It IN VALUES ( Learner[Cohort] ), CALCULATE ( [Participation Rate], KEEPFILTERS ( Learner[Cohort] = It ) ) ) ) )
+		formatString: 0.0%
+		displayFolder: 9 Compare
+		lineageTag: efe9b35c-2147-4310-96fb-3d57364a3bee
+
+	/// Avg Lab Score for each cohort, track or learner on the Compare page (only the level being compared shows).
+	measure 'Compare Avg Lab Score' =
+			VAR Lvl = [Compare Level]
+			VAR It = SELECTEDVALUE ( 'Compare Item'[Item] )
+			RETURN
+			    IF ( SELECTEDVALUE ( 'Compare Item'[Level] ) = Lvl,
+			        SWITCH ( Lvl,
+			            "Learner", IF ( It IN VALUES ( Learner[Learner] ), CALCULATE ( [Avg Lab Score], KEEPFILTERS ( Learner[Learner] = It ) ) ),
+			            "Track", IF ( It IN VALUES ( Learner[Track] ), CALCULATE ( [Avg Lab Score], KEEPFILTERS ( Learner[Track] = It ) ) ),
+			            "Cohort", IF ( It IN VALUES ( Learner[Cohort] ), CALCULATE ( [Avg Lab Score], KEEPFILTERS ( Learner[Cohort] = It ) ) ) ) )
+		formatString: 0.0
+		displayFolder: 9 Compare
+		lineageTag: 54314e9e-ed03-46f4-876b-53a3471f62e3
+
+	/// Avg Quiz Score for each cohort, track or learner on the Compare page (only the level being compared shows).
+	measure 'Compare Avg Quiz Score' =
+			VAR Lvl = [Compare Level]
+			VAR It = SELECTEDVALUE ( 'Compare Item'[Item] )
+			RETURN
+			    IF ( SELECTEDVALUE ( 'Compare Item'[Level] ) = Lvl,
+			        SWITCH ( Lvl,
+			            "Learner", IF ( It IN VALUES ( Learner[Learner] ), CALCULATE ( [Avg Quiz Score], KEEPFILTERS ( Learner[Learner] = It ) ) ),
+			            "Track", IF ( It IN VALUES ( Learner[Track] ), CALCULATE ( [Avg Quiz Score], KEEPFILTERS ( Learner[Track] = It ) ) ),
+			            "Cohort", IF ( It IN VALUES ( Learner[Cohort] ), CALCULATE ( [Avg Quiz Score], KEEPFILTERS ( Learner[Cohort] = It ) ) ) ) )
+		formatString: 0.0
+		displayFolder: 9 Compare
+		lineageTag: b90063cc-07b3-45d0-bdef-7c17cf03b21f
+
+	/// One-line summary of what the Compare page is showing.
+	measure 'Compare Caption' =
+			VAR Lvl = [Compare Level]
+			VAR N = SWITCH ( Lvl, "Learner", DISTINCTCOUNT ( Learner[Learner] ), "Track", DISTINCTCOUNT ( Learner[Track] ), DISTINCTCOUNT ( Learner[Cohort] ) )
+			VAR Noun = SWITCH ( Lvl, "Learner", IF ( N = 1, "learner", "learners" ), "Track", IF ( N = 1, "track", "tracks" ), IF ( N = 1, "cohort", "cohorts" ) )
+			VAR Items = SWITCH ( Lvl,
+			    "Learner", CONCATENATEX ( VALUES ( Learner[Learner] ), Learner[Learner], ", ", Learner[Learner], ASC ),
+			    "Track", CONCATENATEX ( VALUES ( Learner[Track] ), Learner[Track], ", ", Learner[Track], ASC ),
+			    CONCATENATEX ( VALUES ( Learner[Cohort] ), Learner[Cohort], ", ", Learner[Cohort], ASC ) )
+			VAR nW = COUNTROWS ( VALUES ( 'Program Week'[Program Week] ) )
+			VAR mn = MIN ( 'Program Week'[Program Week] )
+			VAR mx = MAX ( 'Program Week'[Program Week] )
+			VAR AllW = COUNTROWS ( ALL ( 'Program Week' ) )
+			VAR WeekTxt = IF ( nW = AllW, "all weeks", IF ( nW = 1, "week " & mn, IF ( mx - mn + 1 = nW, "weeks " & mn & "–" & mx, "weeks " & CONCATENATEX ( VALUES ( 'Program Week'[Program Week] ), 'Program Week'[Program Week], ", ", 'Program Week'[Program Week], ASC ) ) ) )
+			RETURN "Comparing " & N & " " & Noun & IF ( N <= 6, ": " & Items, "" ) & "  ·  " & WeekTxt
+		displayFolder: 9 Compare
+		lineageTag: 54f7fe60-b114-4bb1-9379-8864e6da4a82
+
+	/// Learner Detail banner: the selected person, or how many learners are in view.
+	measure 'Detail Header' =
+			IF ( HASONEVALUE ( Learner[Learner Key] ),
+			    SELECTEDVALUE ( Learner[Learner] ) & "  ·  " & SELECTEDVALUE ( Learner[Track] ) & "  ·  " & SELECTEDVALUE ( Learner[Cohort] ) & "  ·  " & SELECTEDVALUE ( Learner[Email] ),
+			    "All " & FORMAT ( [Total Learners], "#,0" ) & " learners in view  ·  click a name on the left to see one person" )
+		displayFolder: 8 Learner Detail
+		lineageTag: dc22bf58-19d1-4dd8-b6e0-2bc8d93a5883
+
+	/// Learner Detail second line: why the selected learner is flagged (latest week).
+	measure 'Detail Reason' = IF ( HASONEVALUE ( Learner[Learner Key] ), "Why: " & [Risk Reason], "Every figure below is for everyone in view; pick a name to see one person." )
+		displayFolder: 8 Learner Detail
+		lineageTag: e46f7b26-9ada-4c52-be96-2a888f6795e4
+
+	/// Final outcome of the selected learner, or the graduation rate of everyone in view.
+	measure 'Detail Outcome' =
+			IF ( HASONEVALUE ( Learner[Learner Key] ),
+			    SELECTEDVALUE ( Learner[Outcome] ),
+			    FORMAT ( [Graduation Rate], "0%" ) & " graduated" )
+		displayFolder: 8 Learner Detail
+		lineageTag: a153ccf5-649d-4868-9806-5b4927dfdb4d
+
+	/// Colour for Detail Outcome: certification teal, graduation navy, non-graduation amber.
+	measure 'Detail Outcome Colour' =
+			IF ( HASONEVALUE ( Learner[Learner Key] ),
+			    SWITCH ( SELECTEDVALUE ( Learner[Outcome] ),
+			        "Graduated & certified", "#1A7F8E",
+			        "Graduated, not certified", "#1F3864",
+			        "Did not graduate", "#D68910",
+			        "#5D6D7E" ),
+			    "#1F3864" )
+		displayFolder: 8 Learner Detail
+		lineageTag: 29879700-3190-4a86-94da-b2719fac5ce6
+
+	/// Risk status of the selected learner, or counts at risk / on watch for everyone in view (latest week).
+	measure 'Detail Risk' =
+			IF ( HASONEVALUE ( Learner[Learner Key] ),
+			    [Risk Level],
+			    FORMAT ( [Learners At Risk], "#,0" ) & " at risk  ·  " & FORMAT ( [Learners On Watch], "#,0" ) & " on watch" )
+		displayFolder: 8 Learner Detail
+		lineageTag: a24c4776-762c-4b93-9516-d8c857771ff5
+
+	/// Colour for Detail Risk.
+	measure 'Detail Risk Colour' = IF ( HASONEVALUE ( Learner[Learner Key] ), [Risk Colour], IF ( [Learners At Risk] > 0, "#C0392B", "#1E8449" ) )
+		displayFolder: 8 Learner Detail
+		lineageTag: 6280bb72-f117-425a-81a8-451dbd28554b
+
 	column Placeholder
 		isHidden
 		lineageTag: 2931ac60-0152-4dee-b103-1402e33cb14a
 		isNameInferred
 		sourceColumn: [Placeholder]
+
+	/// Info rows from the last refresh: expected or explanatory, nothing to fix.
+	measure 'Data Notes' = CALCULATE ( COUNTROWS ( 'Data Health' ), KEEPFILTERS ( 'Data Health'[Severity] = "Info" ) ) + 0
+		formatString: #,0
+		displayFolder: 7 Data Health
+		lineageTag: e8c2bc15-7a83-4ec2-af12-ab2c81f53ba5
+
+	/// Red when the last refresh raised warnings, green when clean.
+	measure 'Data Status Colour' = IF ( [Data Warnings] > 0, "#C0392B", "#1E8449" )
+		displayFolder: 7 Data Health
+		lineageTag: 50ff4661-9b45-443b-886e-b9fbff1f43cc
+
+	/// Text colour for a Data Health row: Warning red, Info grey, OK green.
+	measure 'Severity Colour' = SWITCH ( SELECTEDVALUE ( 'Data Health'[Severity] ), "Warning", "#C0392B", "Info", "#5D6D7E", "#1E8449" )
+		displayFolder: 7 Data Health
+		lineageTag: d50d094c-5a80-412d-b993-20b9ad74e1df
 
 	partition 'Key Measures' = calculated
 		mode: import

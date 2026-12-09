@@ -25,7 +25,7 @@ The constraint: the flag for week *N* may use only data known by the end of week
 **How it is implemented:**
 - The as-of week is chosen with a slicer that has no relationship to the data.
 - Every flag measure filters to `Program Week <= as-of week`.
-- When a visual is split by week (Learner Story), each row uses its own week.
+- When a visual is split by week, each row uses its own week.
 - The as-of week is capped at the latest week whose Zoom files have arrived.
 - Graduation status appears only in back-test measures, which are labelled "BACK-TEST ONLY" and are never inputs to the flag.
 

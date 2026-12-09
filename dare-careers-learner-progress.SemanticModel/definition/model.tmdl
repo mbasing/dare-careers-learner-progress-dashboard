@@ -23,6 +23,7 @@ ref table 'Program Week'
 ref table 'Data Health'
 ref table 'Key Measures'
 ref table 'As Of Week'
+ref table 'Compare Item'
 
 ref cultureInfo en-US
 
